@@ -10,7 +10,8 @@ It presents a wallpaper that exists for macOS (https://github.com/Jumacbook/viva
 | `index.html`, `style.css` | the page, in English and in French |
 | `main.js` | starts everything: the tanks open when somebody comes near them |
 | `stage.js` | one clock for both tanks, thirty frames a second, stopped when there is nothing to draw; how sharp the picture is |
-| `hero.js`, `lettering.js` | the tank at the top, its title written with walls, the mouse, the panel |
+| `hero.js`, `lettering.js` | the tank at the top, its title written with walls, the panel |
+| `hand.js` | the mouse, or a finger, over a tank |
 | `bestiary.js`, `web.js` | the tank beside the cards, and who eats whom |
 | `language.js` | the switch between both languages, and numbers |
 | `engine.js`, `painter.js` | a tank: the simulation in `engine.wasm`, and its drawing with WebGL 2 |

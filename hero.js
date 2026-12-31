@@ -1,5 +1,6 @@
 // The tank at the top of the page: the wallpaper itself, its name built with walls, and the panel of the app.
-import { DRAW, Tank } from './engine.js'
+import { Tank } from './engine.js'
+import { feel, onWalls } from './hand.js'
 import { letter } from './lettering.js'
 import { onLanguage, number, percent } from './language.js'
 import { enter, isHeld, scaleFor, wake } from './stage.js'
@@ -77,33 +78,7 @@ export async function openHero() {
     })
   }
 
-  // ---- The mouse ----
-  const place = e => {
-    const r = canvas.getBoundingClientRect()
-    // A stroke that leaves the tank follows its edge: the world goes on over there, and the wall would come back on the other side.
-    tank.pointer.x = Math.min(Math.max(e.clientX - r.left, 0), r.width)
-    tank.pointer.y = Math.min(Math.max(r.bottom - e.clientY, 0), r.height)
-    wake()                       // walls can be drawn in a held tank
-  }
-  const away = () => Object.assign(tank.pointer, { x: -1e4, y: -1e4, drawing: false, digging: false })
-  // A second finger doesn't count: the line would jump from one to the other.
-  const on = (type, act) => canvas.addEventListener(type, e => { if (e.isPrimary) act(e) })
-  on('pointermove', place)
-  on('pointerdown', e => {
-    place(e)
-    if (tank.settings.tool !== DRAW) return
-    canvas.setPointerCapture(e.pointerId)
-    const digging = e.button === 2 || e.altKey || e.ctrlKey
-    Object.assign(tank.pointer, { digging, drawing: !digging && e.button === 0 })
-    tank.pointer.click = { ...tank.pointer }
-  })
-  on('pointerup', e => {
-    tank.pointer.drawing = tank.pointer.digging = false
-    if (e.pointerType !== 'mouse') away()
-  })
-  on('pointercancel', away)
-  on('pointerleave', away)
-  canvas.addEventListener('contextmenu', e => { if (tank.settings.tool === DRAW) e.preventDefault() })
+  feel(canvas, tank)
 
   // ---- The panel ----
   function open(on) {
@@ -162,7 +137,7 @@ export async function openHero() {
     },
     tool(v) {
       tank.settings.tool = v
-      hero.classList.toggle('drawing', v === DRAW)
+      hero.classList.toggle('drawing', onWalls(v))
     },
   }
   panel.addEventListener('input', ({ target }) => {

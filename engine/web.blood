@@ -73,22 +73,7 @@ fn advance(mut t: Tank, f: Frame, seed: u32, head: u32) -> u32 {
     }
     t.w.swell = if next.scene == WATER { 1.0 } else { 0.0 }
 
-    let unit = t.lens.height / t.lens.tall
-    let margin = MARGIN * t.lens.tall
-    let x = f.x / unit + margin
-    let y = f.y / unit + margin
-    if next.tool == DRAW && (f.drawing || f.digging) {
-        let from = if t.hand.force > 0.0 { (t.hand.x, t.hand.y) } else { (x, y) }
-        let radius = brush_radius(t.w, f.digging)
-        t.w.draw(from.0, from.1, x, y, radius, f.digging)
-        t.fresh = true
-        t.hand = Hand { x, y, vx: 0.0, vy: 0.0, force: 1.0, tool: DRAW }
-    } else {
-        t.hand = follow(t.hand, x, y, next.tool)
-        if next.tool == DRAW { t.hand.force = 0.0 }
-    }
-    // The page sends the mouse far away when it leaves the tank: nothing falls there.
-    if next.tool == FEED && t.hand.force > 0.5 && next.speed > 0.0 && f.x >= 0.0 { t.w.feed(x, y) }
+    if touch(mut t.w, mut t.hand, t.lens, f) { t.fresh = true }
     for _ in 0..head { t.w.step(DT, AWAY) }
     let hand = if next.tool == PUSH || next.tool == GATHER || next.tool == NUDGE { t.hand } else { AWAY }
     play(mut t.w, next.speed, hand)

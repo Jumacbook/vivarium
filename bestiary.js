@@ -1,5 +1,6 @@
 // The bestiary: one tank that stays in sight while the cards go by. Its creatures turn into those of the card being read.
 import { PUSH, Tank } from './engine.js'
+import { feel } from './hand.js'
 import { enter, isHeld, scaleFor, wake } from './stage.js'
 
 const GRAINS = 250               // enough to make anybody out of
@@ -98,15 +99,7 @@ export async function openBestiary() {
     undress(!bare, tank.paused ? 0 : 50)
   })
 
-  canvas.addEventListener('pointermove', e => {
-    const r = canvas.getBoundingClientRect()
-    tank.pointer.x = e.clientX - r.left
-    tank.pointer.y = r.bottom - e.clientY
-  })
-  const away = () => Object.assign(tank.pointer, { x: -1e4, y: -1e4 })
-  for (const end of ['pointerleave', 'pointercancel']) canvas.addEventListener(end, away)
-  canvas.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') away() })
-
+  feel(canvas, tank)
   read(cards[0])
   actor.fit()
   enter(canvas, actor)

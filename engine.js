@@ -5,7 +5,7 @@ const FRAME = 18                 // what the hosts send at each frame: see read 
 const MOST = 5400 * 10           // more grains than a world can hold, ten numbers each
 const CELLS = 120000
 const LINES = 400                // that the page hands over at once
-export const PUSH = 0, GATHER = 1, FEED = 2, DRAW = 3, NOTHING = 4, NUDGE = 5
+export const PUSH = 0, GATHER = 1, FEED = 2, DRAW = 3, NOTHING = 4, NUDGE = 5, ERASE = 6
 
 // A first launch: a population of 80 %, a size of 60 %, colours of 55 %, everybody.
 export const USUAL = Object.freeze({ speed: 1, species: 4095, crowd: .8 * .16, tall: 80 / .6, ground: 0, tool: PUSH, scene: 0, mood: .55, dim: 0 })
@@ -57,7 +57,7 @@ export class Tank {
     this.star = options.star              // a tank of the bestiary, or the wallpaper without it
     this.grains = options.grains ?? 0
     this.seed = options.seed ?? dice()
-    this.pointer = { x: -1e4, y: -1e4, drawing: false, digging: false, click: null }
+    this.pointer = { x: -1e4, y: -1e4, pressed: false, digging: false, click: null }
     this.asked = []
     this.actions = { renew: false, wipe: false, checked: 0 }
     this.top = 0; this.shade = 0
@@ -81,10 +81,11 @@ export class Tank {
 
   write() {
     const s = this.settings, a = this.actions
-    // A quick click may come and go between two frames: it counts all the same.
-    const p = this.pointer.click ?? this.pointer
-    this.pointer.click = null
-    const asked = [+p.drawing, +p.digging, this.w, this.h, this.paused ? 0 : s.speed, s.species, s.crowd, s.tall,
+    // A quick click, or a tap, may come and go between two frames: it counts all the same. Two in a row stay apart.
+    const { click } = this.pointer, lift = click && (this.asked[0] || this.asked[1])
+    const p = lift ? { ...click, pressed: false, digging: false } : click ?? this.pointer
+    if (!lift) this.pointer.click = null
+    const asked = [+p.pressed, +p.digging, this.w, this.h, this.paused ? 0 : s.speed, s.species, s.crowd, s.tall,
       s.ground, s.tool, s.scene, s.mood, s.dim, +a.renew, +a.wipe, a.checked]
     this.due ||= asked.some((v, i) => v !== this.asked[i])
     this.asked = asked
