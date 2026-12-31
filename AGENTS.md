@@ -26,6 +26,8 @@ It needs Blood 0.0.25, and clang and wasm-ld from LLVM. Then look at what the pa
 - the order of the numbers that a frame receives: `write` in `engine.js`, `read` in `main.blood`;
 - the colours of the species: `SKINS` in `engine.js`, `SKIN` in `web.js`, and on each card `--skin`, `--flesh`, `--vein` and the code that is printed;
 - who eats whom: the cards, and `LINKS` in `web.js`;
+- the pictures: the portraits of the species and the thumbnails of the panel are those of the macOS app (`specimen-*.png` and `preview-*.png`
+  in its Resources), turned into WebP; `skin-*.webp`, `still.webp` and `card.jpg` are taken from the tank, `desktop-*.webp` on a real desktop;
 - the number of the version in the commands for Omarchy. The macOS link always gives the latest one.
 
 ## Rules
