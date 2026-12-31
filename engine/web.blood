@@ -1,0 +1,381 @@
+/// The page's side of the wallpaper. A `Tank` is what `run` keeps from one frame to the next in main.blood; here it
+/// waits in a box between two calls from engine.js, which passes the same list of numbers as the hosts do.
+namespace vivarium
+
+struct Tank {
+    w: World
+    lens: Lens
+    s: Settings
+    hand: Hand
+    /// Whether the walls have changed since the page last read them.
+    fresh: bool
+    /// How many of the lines on the ground came with the page: they are the first ones, before those drawn by hand.
+    printed: u64
+    /// Who the tank is about, for the bestiary; NO_STAR for the wallpaper.
+    star: u64
+    /// How many grains the tank was opened with.
+    matter: u64
+    drops: Vec<f32>
+}
+
+const NO_STAR: u64 = 99
+
+fn stand(move w: World, f: Frame, star: u64) -> u64 {
+    let matter = w.x.len()
+    std.hot.box_new(Tank {
+        w: move w, s: f.settings, hand: AWAY, fresh: true, printed: 0, star, matter, drops: []
+        lens: Lens { width: f.width, height: f.height, tall: f.settings.tall, still: 0 }
+    })
+}
+
+/// The wallpaper, as it is when the window opens but for the head start: the page shows that part, faster.
+@export("web_open")
+pub fn web_open(input: [f32], seed: u32) -> u64 {
+    let f = read(input)
+    stand(populate(f.width, f.height, f.settings, seed), f, NO_STAR)
+}
+
+@export("web_close")
+pub fn web_close(tank: u64) { std.hot.box_drop<Tank>(tank) }
+
+/// One turn of the loop of `run`: the settings, the mouse, then `head` steps more than usual.
+/// Bit 0: the walls have changed. Bit 1: paused and at rest, the next frame would be the same.
+@export("web_frame")
+pub fn web_frame(tank: u64, input: [f32], seed: u32, head: u32) -> u32 {
+    std.hot.with_box_mut<Tank, u32>(tank, |mut t| advance(mut t, read(input), seed, head))
+}
+
+fn advance(mut t: Tank, f: Frame, seed: u32, head: u32) -> u32 {
+    let next = f.settings
+    let zooming = t.lens.tall != next.tall
+    if f.renew {
+        let strokes = t.w.ground.strokes.clone()
+        t.w = populate(f.width, f.height, next, seed)
+        t.lens = Lens { width: f.width, height: f.height, tall: next.tall, still: 0 }
+        // As in the apps, the lines drawn by hand go with their world. Those of the page stay.
+        for k in 0..t.printed { t.w.ground.draw(strokes[k]) }
+        t.w.rise(1.0)
+        t.fresh = true
+    } else {
+        if next.ground != t.s.ground || f.wipe { t.w.plan(next.ground); t.printed = 0 }
+        if look(mut t.w, mut t.lens, f.width, f.height, next.tall) { t.fresh = true }
+        if t.lens.still == 0 { t.hand = AWAY }
+    }
+    if t.star == NO_STAR {
+        if next.species_mask == 0 { t.w.target = t.w.x.len() }
+        else if next.crowd != t.s.crowd || zooming || t.s.species_mask == 0 { t.w.target = matter((t.w.w, t.w.h), next) }
+    }
+    if t.s.tool != next.tool || (t.s.speed == 0.0 && next.speed > 0.0) { t.hand = AWAY }
+    t.s = next
+    if t.star == NO_STAR {
+        t.w.set_species(next.species_mask)
+        if f.checked != 0 { t.w.seed_missing(f.checked) }
+    }
+    t.w.swell = if next.scene == WATER { 1.0 } else { 0.0 }
+
+    let unit = t.lens.height / t.lens.tall
+    let margin = MARGIN * t.lens.tall
+    let x = f.x / unit + margin
+    let y = f.y / unit + margin
+    if next.tool == DRAW && (f.drawing || f.digging) {
+        let from = if t.hand.force > 0.0 { (t.hand.x, t.hand.y) } else { (x, y) }
+        let radius = brush_radius(t.w, f.digging)
+        t.w.draw(from.0, from.1, x, y, radius, f.digging)
+        t.fresh = true
+        t.hand = Hand { x, y, vx: 0.0, vy: 0.0, force: 1.0, tool: DRAW }
+    } else {
+        t.hand = follow(t.hand, x, y, next.tool)
+        if next.tool == DRAW { t.hand.force = 0.0 }
+    }
+    // The page sends the mouse far away when it leaves the tank: nothing falls there.
+    if next.tool == FEED && t.hand.force > 0.5 && next.speed > 0.0 && f.x >= 0.0 { t.w.feed(x, y) }
+    for _ in 0..head { t.w.step(DT, AWAY) }
+    let hand = if next.tool == PUSH || next.tool == GATHER || next.tool == NUDGE { t.hand } else { AWAY }
+    play(mut t.w, next.speed, hand)
+    if t.star != NO_STAR && next.speed > 0.0 { keep_star(mut t) }
+    let walls: u32 = if t.fresh { 1 } else { 0 }
+    let rest: u32 = if settled(t.w, t.lens, next) { 2 } else { 0 }
+    t.fresh = false
+    walls + rest
+}
+
+/// Every particle as `pack` lays them out, for the painter. The number of floats, or 0 if `out` is too small.
+@export("web_drops")
+pub fn web_drops(tank: u64, mut out: [f32]) -> u32 {
+    std.hot.with_box_mut<Tank, u32>(tank, |mut t| {
+        pack(t.w, mut t.drops)
+        let n = t.drops.len()
+        if n > out.len() { return 0 }
+        for i in 0..n { out[i] = t.drops[i] }
+        n.to_u32()
+    })
+}
+
+/// The walls, from the bottom left: columns in the low half of the number, rows in the high half.
+@export("web_walls")
+pub fn web_walls(tank: u64, mut out: [f32]) -> u32 {
+    std.hot.with_box<Tank, u32>(tank, |t| {
+        let n = t.w.ground.solid.len()
+        if n > out.len() { return 0 }
+        for i in 0..n { out[i] = t.w.ground.solid[i] }
+        (t.w.ground.cols + t.w.ground.rows * 65536).to_u32()
+    })
+}
+
+/// What the painter needs to know: points per unit, margin, time; then how many creatures of each species live there.
+@export("web_look")
+pub fn web_look(tank: u64, mut out: [f32]) {
+    let _ = std.hot.with_box<Tank, u32>(tank, |t| {
+        out[0] = t.lens.height / t.lens.tall
+        out[1] = MARGIN * t.lens.tall
+        out[2] = t.w.time
+        for k in FLOWER..REMAINS { out[2 + k] = t.w.herd(k).to_f32() }
+        0
+    })
+}
+
+/// Walls that come with the page, under those drawn by hand: x0, y0, x1, y1, radius and dig, all in points from the
+/// bottom left of a view of `width` by `height`. Bit 0 of `how`: they take the place of those that came before them.
+/// Bit 1: they stand at once, instead of growing like any other terrain.
+@export("web_strokes")
+pub fn web_strokes(tank: u64, list: [f32], width: f32, height: f32, how: u32) {
+    let _ = std.hot.with_box_mut<Tank, u32>(tank, |mut t| {
+        let all = t.w.ground.strokes.clone()
+        let kept = if how & 1 == 1 { 0 } else { t.printed }
+        t.w.ground.strokes.clear()
+        for k in 0..kept { t.w.ground.strokes.push(all[k]) }
+        // The world goes past the view by MARGIN on every side: see world_size.
+        let edge = MARGIN * height
+        let wide = width + 2.0 * edge
+        let high = height + 2.0 * edge
+        for k in 0..list.len() / 6 {
+            let i = k * 6
+            t.w.ground.strokes.push(Stroke {
+                x0: (list[i] + edge) / wide, y0: (list[i + 1] + edge) / high, x1: (list[i + 2] + edge) / wide, y1: (list[i + 3] + edge) / high
+                r: list[i + 4] / high, dig: list[i + 5] > 0.0
+            })
+        }
+        let first = t.printed
+        t.printed = t.w.ground.strokes.len()
+        for k in first..all.len() { t.w.ground.strokes.push(all[k]) }
+        t.w.ground.paint()
+        if how & 2 == 2 { t.w.rise(1.0) } else { t.w.ground.moving = true }
+        t.fresh = true
+        0
+    })
+}
+
+// ---- The bestiary: a small tank about one species at a time -------------------------------------------------------
+
+/// Who appears beside each species, and how many: something that it eats, or whoever makes its trick visible.
+@derive(Copy)
+struct Part { kind: u64, bodies: u64 }
+const NOBODY: Part = Part { kind: PLANKTON, bodies: 0 }
+const CAST: [[Part; 2]; 12] = [
+    [Part { kind: FLOWER, bodies: 4 }, NOBODY]
+    [Part { kind: GRAZER, bodies: 2 }, Part { kind: FLOWER, bodies: 2 }]
+    [Part { kind: HUNTER, bodies: 2 }, Part { kind: MINNOW, bodies: 5 }]
+    [Part { kind: CLEANER, bodies: 3 }, NOBODY]
+    [Part { kind: ANEMONE, bodies: 3 }, Part { kind: MINNOW, bodies: 2 }]
+    [Part { kind: MINNOW, bodies: 9 }, NOBODY]
+    [Part { kind: GIANT, bodies: 2 }, NOBODY]
+    [Part { kind: JELLY, bodies: 4 }, NOBODY]
+    [Part { kind: MIMIC, bodies: 4 }, Part { kind: HUNTER, bodies: 1 }]
+    [Part { kind: FIREFLY, bodies: 9 }, NOBODY]
+    [Part { kind: CORAL, bodies: 4 }, NOBODY]
+    [Part { kind: PARASITE, bodies: 3 }, Part { kind: GRAZER, bodies: 2 }]
+]
+/// Plankton and remains have a tank of their own too, with nobody else in it.
+fn cast(star: u64) -> [Part; 2] { if loose(star) { [NOBODY, NOBODY] } else { CAST[star - FLOWER] } }
+
+/// Grown, but not about to divide.
+fn adult(kind: u64) -> u64 { NATURE[kind].split * 3 / 4 }
+
+/// The mask of everybody in the tank: the tricks of the last four species only run when one of them is allowed.
+fn cast_mask(star: u64) -> u64 {
+    let mask: u64 = 0
+    for part in cast(star) { if part.bodies > 0 { mask |= 1 << (part.kind - FLOWER) } }
+    mask
+}
+
+/// Opens a tank about `star`, with `grains` loose grains around the creatures.
+@export("web_exhibit")
+pub fn web_exhibit(input: [f32], star: u32, grains: u32, seed: u32) -> u64 {
+    let f = read(input)
+    let size = world_size(f.width, f.height, f.settings.tall)
+    let w = World.empty(size.0, size.1, seed)
+    let terrain = world_size(f.width, f.height, TERRAIN_HEIGHT)
+    w.ground = Ground.new(terrain.0 + 0.5, terrain.1 + 0.5)
+    let kind = star.to_u64()
+    w.species_mask = cast_mask(kind)
+    // Nobody starves in an exhibit.
+    for k in FLOWER..REMAINS { w.nature[k].burn = 0.0 }
+    for part in cast(kind) {
+        for _ in 0..part.bodies {
+            let place = roomiest(mut w)
+            w.clump(place.0, place.1, part.kind, adult(part.kind))
+        }
+    }
+    for k in 0..grains.to_u64() {
+        let x = w.dice.between(0.0, w.w)
+        let y = w.dice.between(0.0, w.h)
+        w.clump(x, y, if k % 3 == 0 && kind != PLANKTON || kind == REMAINS { REMAINS } else { PLANKTON }, 1)
+    }
+    ledges(mut w, kind)
+    stand(move w, f, kind)
+}
+
+/// Corals only settle where there is something to settle on. The rest of the bestiary is open water.
+fn ledges(mut w: World, star: u64) {
+    let had = w.ground.strokes.len() > 0
+    if !had && star != CORAL { return }
+    w.ground.strokes.clear()
+    w.ground.paint()
+    if star == CORAL {
+        w.ground.draw(Stroke { x0: 0.10, y0: 0.24, x1: 0.46, y1: 0.31, r: 0.030, dig: false })
+        w.ground.draw(Stroke { x0: 0.60, y0: 0.74, x1: 0.92, y1: 0.62, r: 0.026, dig: false })
+    }
+    // `look` makes them grow, or melt, over the next frames.
+    w.ground.moving = true
+}
+
+/// The same tank, about somebody else. The creatures there turn into the next ones: every grain keeps its place, its
+/// colour changes as after a meal, and the forces of its new species give the body another shape.
+@export("web_become")
+pub fn web_become(tank: u64, star: u32) {
+    let _ = std.hot.with_box_mut<Tank, u32>(tank, |mut t| {
+        t.star = star.to_u64()
+        t.w.species_mask = cast_mask(t.star)
+        // Those let in since then came with their own grains.
+        t.w.target = t.matter
+        ledges(mut t.w, t.star)
+        for c in 1..t.w.crews.len() { t.w.crews[c].partner = 0; t.w.crews[c].clock = 0.0; t.w.crews[c].signal = 0.0 }
+        let taken = Vec.filled<bool>(t.w.crews.len(), false)
+        for part in cast(t.star) {
+            for _ in 0..part.bodies {
+                // The body closest in size changes; without one left, loose grains gather into a new one.
+                let best: u64 = 0
+                let gap_: u64 = 100000
+                for c in 1..taken.len() {
+                    let n = t.w.crews[c].size
+                    if n == 0 || taken[c] { continue }
+                    let off = std.num.max(n, adult(part.kind)) - std.num.min(n, adult(part.kind))
+                    if off < gap_ { gap_ = off; best = c }
+                }
+                if best > 0 { taken[best] = true; reshape(mut t.w, best, part.kind) }
+                else { assemble(mut t.w, part.kind) }
+            }
+        }
+        for c in 1..taken.len() {
+            if t.w.crews[c].size == 0 || taken[c] { continue }
+            for i in 0..t.w.x.len() { if t.w.crew[i].to_u64() == c { drop(mut t.w, i) } }
+        }
+        if loose(t.star) { for i in 0..t.w.x.len() { become(mut t.w, i, t.star) } }
+        0
+    })
+}
+
+/// Lets one more creature into the tank, prey or predator, wherever there is most room. Its grains come with it, and
+/// take its colour as if they had just been eaten.
+@export("web_release")
+pub fn web_release(tank: u64, kind: u32) {
+    let _ = std.hot.with_box_mut<Tank, u32>(tank, |mut t| {
+        let k = kind.to_u64()
+        if t.w.herd(k) >= CROWDED { return 0 }
+        t.w.species_mask |= 1 << (k - FLOWER)
+        // Not half behind an edge, where nobody would see it come in.
+        let place = roomiest(mut t.w)
+        for _ in 0..8 {
+            if (place.0 / t.w.w - 0.5).abs() < 0.28 && (place.1 / t.w.h - 0.5).abs() < 0.28 { break }
+            place = roomiest(mut t.w)
+        }
+        let first = t.w.x.len()
+        t.w.clump(place.0, place.1, k, adult(k))
+        for i in first..t.w.x.len() { t.w.was[i] = 0; t.w.turn[i] = 0.0 }
+        0
+    })
+}
+/// As many of a species as a tank can take, apart from its own.
+const CROWDED: u64 = 4
+
+/// Turns a body into another species, and brings it to an adult's size with the grains around it.
+fn reshape(mut w: World, c: u64, kind: u64) {
+    for i in 0..w.x.len() {
+        if w.crew[i].to_u64() != c { continue }
+        let t = w.turn[i]
+        w.previous[i] = surface_at(w, i, w.seen(i), t * t * (3.0 - 2.0 * t))
+        become(mut w, i, kind)
+    }
+    w.crews[c].kind = kind
+    w.crews[c].debt = 0.0
+    if kind == FIREFLY { w.crews[c].clock = w.crews[c].phase % TAU }
+    fatten(mut w, c)
+    while w.crews[c].size > adult(kind) {
+        let far: f32 = -1.0
+        let last: u64 = 0
+        for i in 0..w.x.len() {
+            if w.crew[i].to_u64() != c { continue }
+            let dx = gap(w.x[i], w.crews[c].x, w.w)
+            let dy = gap(w.y[i], w.crews[c].y, w.h)
+            if dx * dx + dy * dy > far { far = dx * dx + dy * dy; last = i }
+        }
+        drop(mut w, last)
+    }
+}
+
+/// Gives a body the loose grains closest to it, up to an adult's size.
+fn fatten(mut w: World, c: u64) {
+    while w.crews[c].size < adult(w.crews[c].kind) {
+        let near: f32 = 1.0e9
+        let next: u64 = w.x.len()
+        for i in 0..w.x.len() {
+            if w.crew[i] != 0 { continue }
+            let dx = gap(w.x[i], w.crews[c].x, w.w)
+            let dy = gap(w.y[i], w.crews[c].y, w.h)
+            if dx * dx + dy * dy < near { near = dx * dx + dy * dy; next = i }
+        }
+        if next == w.x.len() { return }
+        let far = near.sqrt()
+        if far > 5.0 {
+            // From too far to swim there in time: it lands on the rim.
+            let part = (w.crews[c].size.to_f32().sqrt() * 0.7 + 0.5) / far
+            w.x[next] = wrap(w.crews[c].x + gap(w.x[next], w.crews[c].x, w.w) * part, w.w)
+            w.y[next] = wrap(w.crews[c].y + gap(w.y[next], w.crews[c].y, w.h) * part, w.h)
+            w.lag_x[next] = 0.0; w.lag_y[next] = 0.0
+        }
+        give(mut w, next, c)
+    }
+}
+
+fn assemble(mut w: World, kind: u64) {
+    let place = roomiest(mut w)
+    let c = w.found(kind, place.0, place.1)
+    fatten(mut w, c)
+}
+
+/// An exhibit without its star would be a poor one. Its creatures eat, get eaten and divide like anywhere else, but there
+/// are always about as many as at the start.
+fn keep_star(mut t: Tank) {
+    for part in cast(t.star) {
+        if part.bodies == 0 { continue }
+        let n = t.w.herd(part.kind)
+        if n * 2 < part.bodies || n == 0 { assemble(mut t.w, part.kind) }
+    }
+    for k in FLOWER..REMAINS {
+        let most = CROWDED
+        for part in cast(t.star) { if part.kind == k { most = std.num.max(part.bodies * 2, CROWDED) } }
+        if t.w.herd(k) <= most { continue }
+        for c in 1..t.w.crews.len() {
+            if t.w.crews[c].kind != k || t.w.crews[c].size == 0 { continue }
+            for i in 0..t.w.x.len() { if t.w.crew[i].to_u64() == c { drop(mut t.w, i) } }
+            break
+        }
+    }
+    // Nobody wears out here, so nothing would be left for those who live on remains.
+    if (t.star == REMAINS || eats(t.star, REMAINS)) && t.w.count[REMAINS] * 2 < t.w.count[PLANKTON] {
+        let i = (t.w.dice.between(0.0, 0.9999) * t.w.x.len().to_f32()).to_u64()
+        if t.w.kind[i].to_u64() == PLANKTON && t.w.turn[i] >= 1.0 { become(mut t.w, i, REMAINS) }
+    }
+}
+
+pub fn web_root() -> u8 { 0 }

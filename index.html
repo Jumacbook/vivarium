@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="en" class="still">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vivarium, a living wallpaper</title>
+  <meta name="description" content="A living wallpaper for macOS and Omarchy: twelve species graze, hunt, hide and divide behind your windows. The real thing runs in this page.">
+  <meta name="theme-color" content="#0b0c0e">
+  <meta property="og:title" content="Vivarium, a living wallpaper">
+  <meta property="og:description" content="Twelve species graze, hunt, hide and divide behind your windows. For macOS and Omarchy.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://jumacbook.github.io/vivarium/">
+  <meta property="og:image" content="https://jumacbook.github.io/vivarium/pictures/card.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://jumacbook.github.io/vivarium/">
+  <link rel="icon" href="pictures/flask.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="pictures/icon.png">
+  <script>
+    // French for those who read it, English for everybody else, until they choose.
+    // The class "still" shows pictures instead of tanks, for browsers without scripts or without WebGL 2.
+    {
+      document.documentElement.classList.remove('still')
+      let chosen
+      try { chosen = localStorage.getItem('language') } catch {}
+      const fr = (new URLSearchParams(location.search).get('lang') ?? chosen ?? navigator.language).startsWith('fr')
+      if (fr) { document.documentElement.lang = 'fr'; document.title = 'Vivarium, un fond d’écran vivant' }
+    }
+  </script>
+  <link rel="preload" href="fonts/mplus-rounded-extrabold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/mplus-rounded-medium.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preload" href="engine.wasm" as="fetch" crossorigin>
+  <link rel="preload" href="shaders/gel.frag" as="fetch" crossorigin>
+  <link rel="modulepreload" href="stage.js">
+  <link rel="modulepreload" href="hero.js">
+  <link rel="modulepreload" href="engine.js">
+  <link rel="modulepreload" href="painter.js">
+  <script type="module" src="main.js" onerror="document.documentElement.classList.add('still')"></script>
+  <noscript><style>.language, .copy { display: none !important; }</style></noscript>
+</head>
+<body>
+  <main>
+    <section class="hero">
+      <canvas id="tank" role="img" aria-labelledby="tank-is"></canvas>
+      <p id="tank-is" class="unseen"><span lang="en">A dark tank. Creatures of every colour swim around the word Vivarium, built in dark stone.</span><span lang="fr">Un bac sombre. Des créatures de toutes les couleurs nagent autour du mot Vivarium, bâti en pierre sombre.</span></p>
+      <p class="filling"><span lang="en">Filling the tank…</span><span lang="fr">Le bac se remplit…</span></p>
+      <header class="bar">
+        <nav>
+          <a href="#food-web"><span lang="en">Bestiary</span><span lang="fr">Bestiaire</span></a>
+          <a href="#install"><span lang="en">Install</span><span lang="fr">Installer</span></a>
+        </nav>
+        <button type="button" class="language"><span lang="en">Français</span><span lang="fr">English</span></button>
+        <button type="button" class="hold"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="when-live" d="M8.5 5v14M15.5 5v14"/><path class="when-held" d="M8 5.2v13.6L18.6 12z"/></svg><span class="when-live"><span lang="en">Pause</span><span lang="fr">Pause</span></span><span class="when-held"><span lang="en">Resume</span><span lang="fr">Reprendre</span></span></button>
+        <button type="button" class="flask" aria-expanded="false" aria-controls="panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6L4.4 18.4A1.8 1.8 0 0 0 6 21h12a1.8 1.8 0 0 0 1.6-2.6L14 9V3M7.6 15h8.8"/></svg><span><span lang="en">Settings</span><span lang="fr">Réglages</span></span></button>
+      </header>
+      <form class="panel" id="panel" aria-labelledby="panel-is" hidden>
+        <div class="panel-top">
+          <h2 id="panel-is">Vivarium</h2>
+          <button type="button" class="hold"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="when-live" d="M8.5 5v14M15.5 5v14"/><path class="when-held" d="M8 5.2v13.6L18.6 12z"/></svg><span class="when-live"><span lang="en">Pause</span><span lang="fr">Pause</span></span><span class="when-held"><span lang="en">Resume</span><span lang="fr">Reprendre</span></span></button>
+          <button type="button" class="shut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="unseen"><span lang="en">Close</span><span lang="fr">Fermer</span></span></button>
+        </div>
+        <label class="dial"><span><span lang="en">Speed</span><span lang="fr">Vitesse</span></span><input type="range" name="speed" min="-2" max="2" step="0.25" value="0"><output aria-hidden="true"></output></label>
+        <div class="tabs" role="tablist" aria-labelledby="panel-is">
+          <button type="button" role="tab" id="tab-world" aria-controls="page-world" aria-selected="true"><span lang="en">World</span><span lang="fr">Monde</span></button>
+          <button type="button" role="tab" id="tab-creatures" aria-controls="page-creatures" aria-selected="false" tabindex="-1"><span lang="en">Creatures</span><span lang="fr">Créatures</span></button>
+          <button type="button" role="tab" id="tab-mouse" aria-controls="page-mouse" aria-selected="false" tabindex="-1"><span lang="en">Mouse</span><span lang="fr">Souris</span></button>
+        </div>
+        <div role="tabpanel" id="page-world" aria-labelledby="tab-world">
+          <fieldset class="tiles">
+            <legend><span lang="en">Scenery</span><span lang="fr">Décor</span></legend>
+            <label><input type="radio" name="scene" value="0" checked><img src="pictures/preview-0-0.webp" alt="" width="104" height="65"><span lang="en">Night</span><span lang="fr">Nuit</span></label>
+            <label><input type="radio" name="scene" value="1"><img src="pictures/preview-1-0.webp" alt="" width="104" height="65"><span lang="en">Space</span><span lang="fr">Espace</span></label>
+            <label><input type="radio" name="scene" value="2"><img src="pictures/preview-2-0.webp" alt="" width="104" height="65"><span lang="en">Underwater</span><span lang="fr">Sous l’eau</span></label>
+          </fieldset>
+          <fieldset class="tiles">
+            <legend><span lang="en">Terrain</span><span lang="fr">Terrain</span></legend>
+            <label><input type="radio" name="ground" value="0" checked><img src="pictures/preview-0-0.webp" alt="" width="104" height="65"><span lang="en">Open</span><span lang="fr">Libre</span></label>
+            <label><input type="radio" name="ground" value="1"><img src="pictures/preview-0-1.webp" alt="" width="104" height="65"><span lang="en">Maze</span><span lang="fr">Labyrinthe</span></label>
+            <label><input type="radio" name="ground" value="2"><img src="pictures/preview-0-2.webp" alt="" width="104" height="65"><span lang="en">Rocks</span><span lang="fr">Rochers</span></label>
+          </fieldset>
+        <label class="dial"><span><span lang="en">Dimming</span><span lang="fr">Assombrissement</span></span><input type="range" name="dim" min="0" max="1" step="0.05" value="0"><output aria-hidden="true"></output></label>
+          <div class="pair">
+            <button type="button" name="renew"><span lang="en">New world</span><span lang="fr">Nouveau monde</span></button>
+            <button type="button" name="relief" disabled><span lang="en">New terrain</span><span lang="fr">Nouveau terrain</span></button>
+          </div>
+        </div>
+        <div role="tabpanel" id="page-creatures" aria-labelledby="tab-creatures" hidden>
+          <fieldset class="tiles species">
+            <legend><span lang="en">Species</span><span lang="fr">Espèces</span></legend>
+            <label><input type="checkbox" name="species" value="0" checked><img src="pictures/flowers.webp" alt="" width="96" height="96"><span lang="en">Flowers</span><span lang="fr">Fleurs</span></label>
+            <label><input type="checkbox" name="species" value="1" checked><img src="pictures/grazers.webp" alt="" width="96" height="96"><span lang="en">Grazers</span><span lang="fr">Brouteurs</span></label>
+            <label><input type="checkbox" name="species" value="2" checked><img src="pictures/hunters.webp" alt="" width="96" height="96"><span lang="en">Hunters</span><span lang="fr">Chasseurs</span></label>
+            <label><input type="checkbox" name="species" value="3" checked><img src="pictures/cleaners.webp" alt="" width="96" height="96"><span lang="en">Cleaners</span><span lang="fr">Nettoyeurs</span></label>
+            <label><input type="checkbox" name="species" value="4" checked><img src="pictures/anemones.webp" alt="" width="96" height="96"><span lang="en">Anemones</span><span lang="fr">Anémones</span></label>
+            <label><input type="checkbox" name="species" value="5" checked><img src="pictures/minnows.webp" alt="" width="96" height="96"><span lang="en">Minnows</span><span lang="fr">Alevins</span></label>
+            <label><input type="checkbox" name="species" value="6" checked><img src="pictures/giants.webp" alt="" width="96" height="96"><span lang="en">Giants</span><span lang="fr">Géants</span></label>
+            <label><input type="checkbox" name="species" value="7" checked><img src="pictures/jellyfish.webp" alt="" width="96" height="96"><span lang="en">Jellyfish</span><span lang="fr">Méduses</span></label>
+            <label><input type="checkbox" name="species" value="8" checked><img src="pictures/mimics.webp" alt="" width="96" height="96"><span lang="en">Mimics</span><span lang="fr">Mimétiques</span></label>
+            <label><input type="checkbox" name="species" value="9" checked><img src="pictures/fireflies.webp" alt="" width="96" height="96"><span lang="en">Fireflies</span><span lang="fr">Lucioles</span></label>
+            <label><input type="checkbox" name="species" value="10" checked><img src="pictures/corals.webp" alt="" width="96" height="96"><span lang="en">Corals</span><span lang="fr">Coraux</span></label>
+            <label><input type="checkbox" name="species" value="11" checked><img src="pictures/parasites.webp" alt="" width="96" height="96"><span lang="en">Parasites</span><span lang="fr">Parasites</span></label>
+          </fieldset>
+        <label class="dial"><span><span lang="en">Population</span><span lang="fr">Population</span></span><input type="range" name="crowd" min="0.05" max="0.3" step="0.002" value="0.128"><output aria-hidden="true"></output></label>
+        <label class="dial"><span><span lang="en">Size</span><span lang="fr">Taille</span></span><input type="range" name="tall" min="-0.8" max="0.8" step="0.021" value="-0.737"><output aria-hidden="true"></output></label>
+        <label class="dial"><span><span lang="en">Colours</span><span lang="fr">Couleurs</span></span><input type="range" name="mood" min="0" max="1" step="0.05" value="0.55"><output aria-hidden="true"></output></label>
+        </div>
+        <div role="tabpanel" id="page-mouse" aria-labelledby="tab-mouse" hidden>
+          <fieldset class="tools">
+            <legend><span lang="en">When the mouse goes by</span><span lang="fr">Quand la souris passe</span></legend>
+            <label><input type="radio" name="tool" value="0" checked><b><span lang="en">Scatter</span><span lang="fr">Écarter</span></b><small><span lang="en">Scatters the creatures and may tear them apart.</span><span lang="fr">Écarte les créatures et peut les déchirer.</span></small></label>
+            <label><input type="radio" name="tool" value="5"><b><span lang="en">Push</span><span lang="fr">Pousser</span></b><small><span lang="en">Moves the creatures without tearing them.</span><span lang="fr">Déplace les créatures sans les déchirer.</span></small></label>
+            <label><input type="radio" name="tool" value="1"><b><span lang="en">Attract</span><span lang="fr">Attirer</span></b><small><span lang="en">Gathers the creatures around the pointer.</span><span lang="fr">Rassemble les créatures autour du curseur.</span></small></label>
+            <label><input type="radio" name="tool" value="2"><b><span lang="en">Feed</span><span lang="fr">Nourrir</span></b><small><span lang="en">Sows plankton along the way.</span><span lang="fr">Sème du plancton sur le passage de la souris.</span></small></label>
+            <label><input type="radio" name="tool" value="3"><b><span lang="en">Draw walls</span><span lang="fr">Dessiner des murs</span></b><small><span lang="en">Click to draw, right-click to erase.</span><span lang="fr">Clic pour tracer, clic droit pour gommer.</span></small></label>
+            <label><input type="radio" name="tool" value="4"><b><span lang="en">No effect</span><span lang="fr">Aucun effet</span></b><small><span lang="en">Lets the creatures live their lives.</span><span lang="fr">Laisse les créatures évoluer librement.</span></small></label>
+          </fieldset>
+          <button type="button" name="wipe"><span lang="en">Erase the walls</span><span lang="fr">Effacer les murs</span></button>
+        </div>
+      </form>
+    </section>
+
+    <section class="label" aria-labelledby="what">
+      <div class="says">
+        <h1 id="what"><span lang="en">Vivarium is a living wallpaper for macOS and Omarchy.</span><span lang="fr">Vivarium est un fond d’écran vivant pour macOS et Omarchy.</span></h1>
+        <p><span lang="en">Twelve species graze, hunt, hide and divide behind your windows. This isn’t a video: the wallpaper itself is running in the tank above, and it reacts to your mouse or your finger.</span><span lang="fr">Douze espèces broutent, chassent, se cachent et se divisent derrière tes fenêtres. Ce n’est pas une vidéo&nbsp;: c’est le vrai fond d’écran qui tourne dans le bac ci-dessus, et il réagit à ta souris ou à ton doigt.</span></p>
+        <p class="when-still"><span lang="en">Your browser can’t run it, though: it needs JavaScript and WebGL 2. You are looking at a picture.</span><span lang="fr">Mais ton navigateur ne peut pas le faire tourner&nbsp;: il lui faut JavaScript et WebGL 2. Tu ne vois qu’une image.</span></p>
+      </div>
+      <p class="get">
+        <a class="solid" href="#macos"><span lang="en">Get it for macOS</span><span lang="fr">L’installer sur macOS</span></a>
+        <a class="solid" href="#omarchy"><span lang="en">Get it for Omarchy</span><span lang="fr">L’installer sur Omarchy</span></a>
+      </p>
+      <div class="census">
+        <h2><span lang="en">In the tank right now</span><span lang="fr">Dans le bac en ce moment</span></h2>
+        <ul>
+          <li><a href="#flowers"><img src="pictures/flowers.webp" alt="" width="96" height="96"><b></b><span lang="en">Flowers</span><span lang="fr">Fleurs</span></a></li>
+          <li><a href="#grazers"><img src="pictures/grazers.webp" alt="" width="96" height="96"><b></b><span lang="en">Grazers</span><span lang="fr">Brouteurs</span></a></li>
+          <li><a href="#hunters"><img src="pictures/hunters.webp" alt="" width="96" height="96"><b></b><span lang="en">Hunters</span><span lang="fr">Chasseurs</span></a></li>
+          <li><a href="#cleaners"><img src="pictures/cleaners.webp" alt="" width="96" height="96"><b></b><span lang="en">Cleaners</span><span lang="fr">Nettoyeurs</span></a></li>
+          <li><a href="#anemones"><img src="pictures/anemones.webp" alt="" width="96" height="96"><b></b><span lang="en">Anemones</span><span lang="fr">Anémones</span></a></li>
+          <li><a href="#minnows"><img src="pictures/minnows.webp" alt="" width="96" height="96"><b></b><span lang="en">Minnows</span><span lang="fr">Alevins</span></a></li>
+          <li><a href="#giants"><img src="pictures/giants.webp" alt="" width="96" height="96"><b></b><span lang="en">Giants</span><span lang="fr">Géants</span></a></li>
+          <li><a href="#jellyfish"><img src="pictures/jellyfish.webp" alt="" width="96" height="96"><b></b><span lang="en">Jellyfish</span><span lang="fr">Méduses</span></a></li>
+          <li><a href="#mimics"><img src="pictures/mimics.webp" alt="" width="96" height="96"><b></b><span lang="en">Mimics</span><span lang="fr">Mimétiques</span></a></li>
+          <li><a href="#fireflies"><img src="pictures/fireflies.webp" alt="" width="96" height="96"><b></b><span lang="en">Fireflies</span><span lang="fr">Lucioles</span></a></li>
+          <li><a href="#corals"><img src="pictures/corals.webp" alt="" width="96" height="96"><b></b><span lang="en">Corals</span><span lang="fr">Coraux</span></a></li>
+          <li><a href="#parasites"><img src="pictures/parasites.webp" alt="" width="96" height="96"><b></b><span lang="en">Parasites</span><span lang="fr">Parasites</span></a></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="web" id="food-web" aria-labelledby="web-is">
+      <div class="says">
+        <h2 id="web-is"><span lang="en">Who eats whom?</span><span lang="fr">Qui mange qui&nbsp;?</span></h2>
+        <p><span lang="en">Each line has the colour of the meal and goes to whoever eats it. Remains turn back into plankton. Choose a creature to read its card.</span><span lang="fr">Chaque ligne a la couleur du repas et va vers celui qui le mange. Les restes, eux, redeviennent du plancton. Choisis une créature pour lire sa fiche.</span></p>
+      </div>
+      <div class="net">
+        <svg aria-hidden="true"></svg>
+        <ul>
+          <li data-kind="0" style="--x:590;--y:700;--tall-x:250;--tall-y:1090"><a href="#plankton"><img src="pictures/plankton.svg" alt="" width="96" height="96" loading="lazy"><span lang="en">Plankton</span><span lang="fr">Plancton</span></a></li>
+          <li data-kind="1" style="--x:110;--y:548;--tall-x:80;--tall-y:760"><a href="#flowers"><img src="pictures/flowers.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Flowers</span><span lang="fr">Fleurs</span></a></li>
+          <li data-kind="2" style="--x:330;--y:380;--tall-x:160;--tall-y:520"><a href="#grazers"><img src="pictures/grazers.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Grazers</span><span lang="fr">Brouteurs</span></a></li>
+          <li data-kind="3" style="--x:860;--y:222;--tall-x:450;--tall-y:300"><a href="#hunters"><img src="pictures/hunters.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Hunters</span><span lang="fr">Chasseurs</span></a></li>
+          <li data-kind="4" style="--x:1090;--y:380;--tall-x:640;--tall-y:635"><a href="#cleaners"><img src="pictures/cleaners.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Cleaners</span><span lang="fr">Nettoyeurs</span></a></li>
+          <li data-kind="5" style="--x:430;--y:548;--tall-x:300;--tall-y:750"><a href="#anemones"><img src="pictures/anemones.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Anemones</span><span lang="fr">Anémones</span></a></li>
+          <li data-kind="6" style="--x:740;--y:380;--tall-x:340;--tall-y:560"><a href="#minnows"><img src="pictures/minnows.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Minnows</span><span lang="fr">Alevins</span></a></li>
+          <li data-kind="7" style="--x:760;--y:62;--tall-x:250;--tall-y:90"><a href="#giants"><img src="pictures/giants.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Giants</span><span lang="fr">Géants</span></a></li>
+          <li data-kind="8" style="--x:110;--y:270;--tall-x:80;--tall-y:280"><a href="#jellyfish"><img src="pictures/jellyfish.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Jellyfish</span><span lang="fr">Méduses</span></a></li>
+          <li data-kind="9" style="--x:920;--y:380;--tall-x:500;--tall-y:560"><a href="#mimics"><img src="pictures/mimics.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Mimics</span><span lang="fr">Mimétiques</span></a></li>
+          <li data-kind="10" style="--x:610;--y:535;--tall-x:445;--tall-y:935"><a href="#fireflies"><img src="pictures/fireflies.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Fireflies</span><span lang="fr">Lucioles</span></a></li>
+          <li data-kind="11" style="--x:270;--y:548;--tall-x:180;--tall-y:880"><a href="#corals"><img src="pictures/corals.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Corals</span><span lang="fr">Coraux</span></a></li>
+          <li data-kind="12" style="--x:1110;--y:548;--tall-x:640;--tall-y:840"><a href="#parasites"><img src="pictures/parasites.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Parasites</span><span lang="fr">Parasites</span></a></li>
+          <li data-kind="13" style="--x:960;--y:700;--tall-x:560;--tall-y:1090"><a href="#remains"><img src="pictures/remains.svg" alt="" width="96" height="96" loading="lazy"><span lang="en">Remains</span><span lang="fr">Restes</span></a></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="bestiary" id="bestiary" aria-labelledby="bestiary-is">
+      <h2 id="bestiary-is" class="unseen"><span lang="en">Bestiary</span><span lang="fr">Bestiaire</span></h2>
+      <div class="show">
+        <canvas id="show" aria-hidden="true"></canvas>
+        <button type="button" class="beads"><span class="when-dressed"><span lang="en">See the grains</span><span lang="fr">Voir les grains</span></span><span class="when-bare"><span lang="en">Put the skin back</span><span lang="fr">Remettre la peau</span></span></button>
+        <div class="shelf">
+          <p id="let-in"><span lang="en">Let in<span class="spare">to the tank</span></span><span lang="fr">Lâcher<span class="spare"> dans le bac</span></span></p>
+          <ul aria-labelledby="let-in"></ul>
+        </div>
+      </div>
+      <div class="cards">
+        <article class="card" id="plankton" data-kind="0" style="--skin:#8ccc94" tabindex="-1">
+          <h3><span lang="en">Plankton</span><span lang="fr">Plancton</span></h3>
+          <p class="lead"><span lang="en">It all starts with grains. Loose, they are plankton, and gather in small patches. Swallowed, they become part of whoever ate them.</span><span lang="fr">Tout commence par des grains. Libres, ils forment le plancton et se rassemblent par petits paquets. Avalés, ils deviennent le corps de celui qui les a mangés.</span></p>
+          <p><span lang="en">Every creature here is made of the same grains, from a handful to a hundred and twenty, held together by the rules of its species. The program only moves grains. The skin is painted over them.</span><span lang="fr">Toutes les créatures sont faites de ces mêmes grains, d’une poignée à cent vingt, tenus ensemble par les règles de leur espèce. Le programme ne déplace que des grains. La peau est peinte par-dessus.</span></p>
+          <p><button type="button" class="solid" data-proof><span class="when-dressed"><span lang="en">See what a hunter is made of</span><span lang="fr">Voir de quoi est fait un chasseur</span></span><span class="when-bare"><span lang="en">Put the skin back</span><span lang="fr">Remettre la peau</span></span></button></p>
+          <div class="diet">
+            <div>
+              <h4><span lang="en">Comes from</span><span lang="fr">Vient des</span></h4>
+              <ul>
+                <li><a href="#remains"><img src="pictures/remains.svg" alt="" width="96" height="96" loading="lazy"><span lang="en">Remains</span><span lang="fr">Restes</span></a></li>
+              </ul>
+            </div>
+            <div>
+              <h4><span lang="en">Eaten by</span><span lang="fr">Mangé par</span></h4>
+              <ul>
+                <li><a href="#flowers"><img src="pictures/flowers.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Flowers</span><span lang="fr">Fleurs</span></a></li>
+                <li><a href="#anemones"><img src="pictures/anemones.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Anemones</span><span lang="fr">Anémones</span></a></li>
+                <li><a href="#minnows"><img src="pictures/minnows.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Minnows</span><span lang="fr">Alevins</span></a></li>
+                <li><a href="#jellyfish"><img src="pictures/jellyfish.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Jellyfish</span><span lang="fr">Méduses</span></a></li>
+                <li><a href="#fireflies"><img src="pictures/fireflies.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Fireflies</span><span lang="fr">Lucioles</span></a></li>
+                <li><a href="#corals"><img src="pictures/corals.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Corals</span><span lang="fr">Coraux</span></a></li>
+              </ul>
+            </div>
+          </div>
+        </article>
+        <article class="card" id="flowers" data-kind="1" style="--skin:#5cad85" tabindex="-1">
+          <h3><span lang="en">Flowers</span><span lang="fr">Fleurs</span></h3>
+          <p class="lead"><span lang="en">Plankton drifts towards their lobes, which filter it. They hardly move, even when a grazer comes near.</span><span lang="fr">Le plancton dérive vers leurs lobes, qui le filtrent. Elles ne bougent presque pas, même quand un brouteur approche.</span></p>
+          <ul class="traits">
+            <li>
+              <img class="outline" src="pictures/flowers.webp" alt="" width="96" height="96" loading="lazy">
+              <b><span lang="en">Shape</span><span lang="fr">Forme</span></b>
+              <p><span lang="en">A lobed disc that turns slowly on the spot</span><span lang="fr">Un disque à lobes, qui tourne lentement sur place</span></p>
+            </li>
+            <li>
+              <img class="loupe" src="pictures/skin-flowers.webp" alt="" width="96" height="96" loading="lazy">
+              <b><span lang="en">Texture</span><span lang="fr">Texture</span></b>
+              <p><span lang="en">Soft as a leaf, with fine veins running from the centre</span><span lang="fr">Souple comme une feuille, avec de fines nervures qui partent du centre</span></p>
+            </li>
+            <li>
+              <i class="tints" style="--flesh:#1a4d40;--vein:#85c78f"></i>
+              <b><span lang="en">Colour</span><span lang="fr">Couleur</span></b>
+              <p><span lang="en">Sea green <code>#5cad85</code></span><span lang="fr">Vert jade <code>#5cad85</code></span></p>
+            </li>
+            <li>
+              <img class="alive" src="pictures/flowers.webp" alt="" width="96" height="96" loading="lazy">
+              <b><span lang="en">Good to know</span><span lang="fr">Particularité</span></b>
+              <p><span lang="en">Their scent draws the plankton in.</span><span lang="fr">C’est leur odeur qui attire le plancton.</span></p>
+            </li>
+          </ul>
+          <div class="diet">
+            <div>
+              <h4><span lang="en">Eat</span><span lang="fr">Mangent</span></h4>
+              <ul>
+                <li><a href="#plankton"><img src="pictures/plankton.svg" alt="" width="96" height="96" loading="lazy"><span lang="en">Plankton</span><span lang="fr">Plancton</span></a></li>
+              </ul>
+            </div>
+            <div>
+              <h4><span lang="en">Eaten by</span><span lang="fr">Mangées par</span></h4>
+              <ul>
+                <li><a href="#grazers"><img src="pictures/grazers.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Grazers</span><span lang="fr">Brouteurs</span></a></li>
+              </ul>
+            </div>
+          </div>
+        </article>
+        <article class="card" id="grazers" data-kind="2" style="--skin:#edab4d" tabindex="-1">
+          <h3><span lang="en">Grazers</span><span lang="fr">Brouteurs</span></h3>
+          <p class="lead"><span lang="en">Their round bodies slip between the flowers. As soon as they smell a hunter’s trail, they change course.</span><span lang="fr">Leur corps rond se glisse entre les fleurs. Dès qu’ils sentent la trace d’un chasseur, ils changent de cap.</span></p>
+          <ul class="traits">
+            <li>
+              <img class="outline" src="pictures/grazers.webp" alt="" width="96" height="96" loading="lazy">
+              <b><span lang="en">Shape</span><span lang="fr">Forme</span></b>
+              <p><span lang="en">Plump and round</span><span lang="fr">Tout rond, bien dodu</span></p>
+            </li>
+            <li>
+              <img class="loupe" src="pictures/skin-grazers.webp" alt="" width="96" height="96" loading="lazy">
+              <b><span lang="en">Texture</span><span lang="fr">Texture</span></b>
+              <p><span lang="en">Wax, with light coming through</span><span lang="fr">De la cire, que la lumière traverse</span></p>
+            </li>
+            <li>
+              <i class="tints" style="--flesh:#804012;--vein:#fad180"></i>
+              <b><span lang="en">Colour</span><span lang="fr">Couleur</span></b>
+              <p><span lang="en">Amber <code>#edab4d</code></span><span lang="fr">Ambre <code>#edab4d</code></span></p>
+            </li>
+            <li>
+              <img class="alive" src="pictures/grazers.webp" alt="" width="96" height="96" loading="lazy">
+              <b><span lang="en">Good to know</span><span lang="fr">Particularité</span></b>
+              <p><span lang="en">Shy: they move away from your mouse before it touches them.</span><span lang="fr">Timides&nbsp;: ils s’écartent de ta souris avant même qu’elle les touche.</span></p>
+            </li>
+          </ul>
+          <div class="diet">
+            <div>
+              <h4><span lang="en">Eat</span><span lang="fr">Mangent</span></h4>
+              <ul>
+                <li><a href="#flowers"><img src="pictures/flowers.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Flowers</span><span lang="fr">Fleurs</span></a></li>
+                <li><a href="#anemones"><img src="pictures/anemones.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Anemones</span><span lang="fr">Anémones</span></a></li>
+                <li><a href="#corals"><img src="pictures/corals.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Corals</span><span lang="fr">Coraux</span></a></li>
+              </ul>
+            </div>
+            <div>
+              <h4><span lang="en">Eaten by</span><span lang="fr">Mangés par</span></h4>
+              <ul>
+                <li><a href="#hunters"><img src="pictures/hunters.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Hunters</span><span lang="fr">Chasseurs</span></a></li>
+              </ul>
+            </div>
+          </div>
+        </article>
+        <article class="card" id="hunters" data-kind="3" style="--skin:#e04d40" tabindex="-1">
+          <h3><span lang="en">Hunters</span><span lang="fr">Chasseurs</span></h3>
+          <p class="lead"><span lang="en">A wave runs through their bodies from head to tail. They follow the scent of their prey, and flee that of giants.</span><span lang="fr">Une onde parcourt leur corps de la tête à la queue. Ils suivent l’odeur de leurs proies et fuient celle des géants.</span></p>
+          <ul class="traits">
+            <li>
+              <img class="outline" src="pictures/hunters.webp" alt="" width="96" height="96" loading="lazy">
+              <b><span lang="en">Shape</span><span lang="fr">Forme</span></b>
+              <p><span lang="en">A caterpillar that stretches as it swims</span><span lang="fr">Une chenille, qui s’allonge en nageant</span></p>
+            </li>
+            <li>
+              <img class="loupe" src="pictures/skin-hunters.webp" alt="" width="96" height="96" loading="lazy">
+              <b><span lang="en">Texture</span><span lang="fr">Texture</span></b>
+              <p><span lang="en">Overlapping rings, as shiny as a beetle</span><span lang="fr">Des anneaux qui se chevauchent, brillants comme un scarabée</span></p>
+            </li>
+            <li>
+              <i class="tints" style="--flesh:#6b1217;--vein:#fa8761"></i>
+              <b><span lang="en">Colour</span><span lang="fr">Couleur</span></b>
+              <p><span lang="en">Red <code>#e04d40</code></span><span lang="fr">Rouge <code>#e04d40</code></span></p>
+            </li>
+            <li>
+              <img class="alive" src="pictures/hunters.webp" alt="" width="96" height="96" loading="lazy">
+              <b><span lang="en">Good to know</span><span lang="fr">Particularité</span></b>
+              <p><span lang="en">Curious: they come and look at your mouse.</span><span lang="fr">Curieux&nbsp;: ils viennent voir ta souris de près.</span></p>
+            </li>
+          </ul>
+          <div class="diet">
+            <div>
+              <h4><span lang="en">Eat</span><span lang="fr">Mangent</span></h4>
+              <ul>
+                <li><a href="#grazers"><img src="pictures/grazers.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Grazers</span><span lang="fr">Brouteurs</span></a></li>
+                <li><a href="#cleaners"><img src="pictures/cleaners.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Cleaners</span><span lang="fr">Nettoyeurs</span></a></li>
+                <li><a href="#minnows"><img src="pictures/minnows.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Minnows</span><span lang="fr">Alevins</span></a></li>
+                <li><a href="#mimics"><img src="pictures/mimics.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Mimics</span><span lang="fr">Mimétiques</span></a></li>
+              </ul>
+            </div>
+            <div>
+              <h4><span lang="en">Eaten by</span><span lang="fr">Mangés par</span></h4>
+              <ul>
+                <li><a href="#giants"><img src="pictures/giants.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Giants</span><span lang="fr">Géants</span></a></li>
+              </ul>
+            </div>
+          </div>
+        </article>
+        <article class="card" id="cleaners" data-kind="4" style="--skin:#738fe0" tabindex="-1">
+          <h3><span lang="en">Cleaners</span><span lang="fr">Nettoyeurs</span></h3>
+          <p class="lead"><span lang="en">Their three furry arms turn around a dense core. On their way, they pick up remains and crunch parasites.</span><span lang="fr">Leurs trois bras duveteux tournent autour d’un cœur dense. En chemin, ils ramassent les restes et croquent les parasites.</span></p>
+          <ul class="traits">
+            <li>
+              <img class="outline" src="pictures/cleaners.webp" alt="" width="96" height="96" loading="lazy">
+              <b><span lang="en">Shape</span><span lang="fr">Forme</span></b>
+              <p><span lang="en">A three-armed star that never stops turning</span><span lang="fr">Une étoile à trois branches, qui tourne sans arrêt</span></p>
+            </li>
+            <li>
+              <img class="loupe" src="pictures/skin-cleaners.webp" alt="" width="96" height="96" loading="lazy">
+              <b><span lang="en">Texture</span><span lang="fr">Texture</span></b>
+              <p><span lang="en">Fur: a dark undercoat, light tips</span><span lang="fr">De la fourrure&nbsp;: sous-poil sombre, pointes claires</span></p>
+            </li>
+            <li>
+              <i class="tints" style="--flesh:#243075;--vein:#a3c2f7"></i>
+              <b><span lang="en">Colour</span><span lang="fr">Couleur</span></b>
+              <p><span lang="en">Periwinkle blue <code>#738fe0</code></span><span lang="fr">Bleu pervenche <code>#738fe0</code></span></p>
+            </li>
+            <li>
+              <img class="alive" src="pictures/cleaners.webp" alt="" width="96" height="96" loading="lazy">
+              <b><span lang="en">Good to know</span><span lang="fr">Particularité</span></b>
+              <p><span lang="en">They all turn at exactly the same speed.</span><span lang="fr">Ils tournent tous exactement à la même vitesse.</span></p>
+            </li>
+          </ul>
+          <div class="diet">
+            <div>
+              <h4><span lang="en">Eat</span><span lang="fr">Mangent</span></h4>
+              <ul>
+                <li><a href="#remains"><img src="pictures/remains.svg" alt="" width="96" height="96" loading="lazy"><span lang="en">Remains</span><span lang="fr">Restes</span></a></li>
+                <li><a href="#parasites"><img src="pictures/parasites.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Parasites</span><span lang="fr">Parasites</span></a></li>
+              </ul>
+            </div>
+            <div>
+              <h4><span lang="en">Eaten by</span><span lang="fr">Mangés par</span></h4>
+              <ul>
+                <li><a href="#hunters"><img src="pictures/hunters.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Hunters</span><span lang="fr">Chasseurs</span></a></li>
+              </ul>
+            </div>
+          </div>
+        </article>
+        <article class="card" id="anemones" data-kind="5" style="--skin:#db70a3" tabindex="-1">
+          <h3><span lang="en">Anemones</span><span lang="fr">Anémones</span></h3>
+          <p class="lead"><span lang="en">They wait, almost still. A minnow or a firefly that brushes past their crown may well be caught.</span><span lang="fr">Elles attendent, presque immobiles. Un alevin ou une luciole qui frôle leur couronne risque de se faire happer.</span></p>
+          <ul class="traits">
+            <li>
+              <img class="outline" src="pictures/anemones.webp" alt="" width="96" height="96" loading="lazy">
+              <b><span lang="en">Shape</span><span lang="fr">Forme</span></b>
+              <p><span lang="en">A crown, open in the middle</span><span lang="fr">Une couronne, ouverte au milieu</span></p>
+            </li>
+            <li>
+              <img class="loupe" src="pictures/skin-anemones.webp" alt="" width="96" height="96" loading="lazy">
+              <b><span lang="en">Texture</span><span lang="fr">Texture</span></b>
+              <p><span lang="en">Corduroy fanning out from the centre, lighter at the tips</span><span lang="fr">Du velours côtelé qui part du centre, plus clair au bout</span></p>
+            </li>
+            <li>
+              <i class="tints" style="--flesh:#6b1c47;--vein:#fcb3d1"></i>
+              <b><span lang="en">Colour</span><span lang="fr">Couleur</span></b>
+              <p><span lang="en">Pink <code>#db70a3</code></span><span lang="fr">Rose <code>#db70a3</code></span></p>
+            </li>
+            <li>
+              <img class="alive" src="pictures/anemones.webp" alt="" width="96" height="96" loading="lazy">
+              <b><span lang="en">Good to know</span><span lang="fr">Particularité</span></b>
+              <p><span lang="en">The strongest bite of all: four times that of a hunter.</span><span lang="fr">La morsure la plus forte de toutes&nbsp;: quatre fois celle d’un chasseur.</span></p>
+            </li>
+          </ul>
+          <div class="diet">
+            <div>
+              <h4><span lang="en">Eat</span><span lang="fr">Mangent</span></h4>
+              <ul>
+                <li><a href="#plankton"><img src="pictures/plankton.svg" alt="" width="96" height="96" loading="lazy"><span lang="en">Plankton</span><span lang="fr">Plancton</span></a></li>
+                <li><a href="#minnows"><img src="pictures/minnows.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Minnows</span><span lang="fr">Alevins</span></a></li>
+                <li><a href="#fireflies"><img src="pictures/fireflies.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Fireflies</span><span lang="fr">Lucioles</span></a></li>
+              </ul>
+            </div>
+            <div>
+              <h4><span lang="en">Eaten by</span><span lang="fr">Mangées par</span></h4>
+              <ul>
+                <li><a href="#grazers"><img src="pictures/grazers.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Grazers</span><span lang="fr">Brouteurs</span></a></li>
+              </ul>
+            </div>
+          </div>
+        </article>
+        <article class="card" id="minnows" data-kind="6" style="--skin:#47bdc7" tabindex="-1">
+          <h3><span lang="en">Minnows</span><span lang="fr">Alevins</span></h3>
+          <p class="lead"><span lang="en">These small swimmers dart about in shoals. If the group scatters, look for a hunter or an anemone nearby.</span><span lang="fr">Ces petits nageurs filent en bancs. Si le groupe se disperse, cherche un chasseur ou une anémone à proximité.</span></p>
+          <ul class="traits">
+            <li>
+              <img class="outline" src="pictures/minnows.webp" alt="" width="96" height="96" loading="lazy">
+              <b><span lang="en">Shape</span><span lang="fr">Forme</span></b>
+              <p><span lang="en">A small capsule, seldom alone</span><span lang="fr">Une petite gélule, rarement seule</span></p>
+            </li>
+            <li>
+              <img class="loupe" src="pictures/skin-minnows.webp" alt="" width="96" height="96" loading="lazy">
+              <b><span lang="en">Texture</span><span lang="fr">Texture</span></b>
+              <p><span lang="en">Mother-of-pearl, with a bright stripe along the side</span><span lang="fr">De la nacre, avec une bande claire le long du flanc</span></p>
+            </li>
+            <li>
+              <i class="tints" style="--flesh:#0d4d5e;--vein:#9eedeb"></i>
+              <b><span lang="en">Colour</span><span lang="fr">Couleur</span></b>
+              <p><span lang="en">Turquoise <code>#47bdc7</code></span><span lang="fr">Turquoise <code>#47bdc7</code></span></p>
+            </li>
+            <li>
+              <img class="alive" src="pictures/minnows.webp" alt="" width="96" height="96" loading="lazy">
+              <b><span lang="en">Good to know</span><span lang="fr">Particularité</span></b>
+              <p><span lang="en">The fastest of all: at full speed, they leave hunters behind.</span><span lang="fr">Les plus rapides&nbsp;: à pleine vitesse, ils distancent les chasseurs.</span></p>
+            </li>
+          </ul>
+          <div class="diet">
+            <div>
+              <h4><span lang="en">Eat</span><span lang="fr">Mangent</span></h4>
+              <ul>
+                <li><a href="#plankton"><img src="pictures/plankton.svg" alt="" width="96" height="96" loading="lazy"><span lang="en">Plankton</span><span lang="fr">Plancton</span></a></li>
+              </ul>
+            </div>
+            <div>
+              <h4><span lang="en">Eaten by</span><span lang="fr">Mangés par</span></h4>
+              <ul>
+                <li><a href="#hunters"><img src="pictures/hunters.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Hunters</span><span lang="fr">Chasseurs</span></a></li>
+                <li><a href="#anemones"><img src="pictures/anemones.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Anemones</span><span lang="fr">Anémones</span></a></li>
+              </ul>
+            </div>
+          </div>
+        </article>
+        <article class="card" id="giants" data-kind="7" style="--skin:#9e6bd9" tabindex="-1">
+          <h3><span lang="en">Giants</span><span lang="fr">Géants</span></h3>
+          <p class="lead"><span lang="en">Their size and their slow stroke make them easy to spot. Even hunters turn back when one comes near.</span><span lang="fr">Leur grande taille et leur nage lente les rendent faciles à repérer. Même les chasseurs font demi-tour à leur approche.</span></p>
+          <ul class="traits">
+            <li>
+              <img class="outline" src="pictures/giants.webp" alt="" width="96" height="96" loading="lazy">
+              <b><span lang="en">Shape</span><span lang="fr">Forme</span></b>
+              <p><span lang="en">A heavy mass that can outgrow everyone else</span><span lang="fr">Une masse lourde, qui peut dépasser toutes les autres</span></p>
+            </li>
+            <li>
+              <img class="loupe" src="pictures/skin-giants.webp" alt="" width="96" height="96" loading="lazy">
+              <b><span lang="en">Texture</span><span lang="fr">Texture</span></b>
+              <p><span lang="en">Thick, porous stone</span><span lang="fr">De la pierre, épaisse et poreuse</span></p>
+            </li>
+            <li>
+              <i class="tints" style="--flesh:#3d1c70;--vein:#d1adfa"></i>
+              <b><span lang="en">Colour</span><span lang="fr">Couleur</span></b>
+              <p><span lang="en">Purple <code>#9e6bd9</code></span><span lang="fr">Violet <code>#9e6bd9</code></span></p>
+            </li>
+            <li>
+              <img class="alive" src="pictures/giants.webp" alt="" width="96" height="96" loading="lazy">
+              <b><span lang="en">Good to know</span><span lang="fr">Particularité</span></b>
+              <p><span lang="en">They live slowly: they lose their grains half as fast as hunters.</span><span lang="fr">Ils vivent lentement&nbsp;: ils perdent leurs grains deux fois moins vite que les chasseurs.</span></p>
+            </li>
+          </ul>
+          <div class="diet">
+            <div>
+              <h4><span lang="en">Eat</span><span lang="fr">Mangent</span></h4>
+              <ul>
+                <li><a href="#hunters"><img src="pictures/hunters.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Hunters</span><span lang="fr">Chasseurs</span></a></li>
+                <li><a href="#jellyfish"><img src="pictures/jellyfish.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Jellyfish</span><span lang="fr">Méduses</span></a></li>
+              </ul>
+            </div>
+            <div>
+              <h4><span lang="en">Eaten by</span><span lang="fr">Mangés par</span></h4>
+              <p><span lang="en">Nobody</span><span lang="fr">Personne</span></p>
+            </div>
+          </div>
+        </article>
+        <article class="card" id="jellyfish" data-kind="8" style="--skin:#bdcc57" tabindex="-1">
+          <h3><span lang="en">Jellyfish</span><span lang="fr">Méduses</span></h3>
+          <p class="lead"><span lang="en">Their translucent bell swells, then tightens. That beat gives them away, whatever colours you pick in the settings.</span><span lang="fr">Leur cloche translucide se dilate puis se contracte. C’est à ce battement que tu les reconnais, quelles que soient les couleurs choisies dans les réglages.</span></p>
+          <ul class="traits">
+            <li>
+              <img class="outline" src="pictures/jellyfish.webp" alt="" width="96" height="96" loading="lazy">
+              <b><span lang="en">Shape</span><span lang="fr">Forme</span></b>
+              <p><span lang="en">A beating bell</span><span lang="fr">Une cloche qui bat</span></p>
+            </li>
+            <li>
+              <img class="loupe" src="pictures/skin-jellyfish.webp" alt="" width="96" height="96" loading="lazy">
+              <b><span lang="en">Texture</span><span lang="fr">Texture</span></b>
+              <p><span lang="en">Translucent gel, whose folds catch the light</span><span lang="fr">Un gel translucide, dont les plis prennent la lumière</span></p>
+            </li>
+            <li>
+              <i class="tints" style="--flesh:#475414;--vein:#edf599"></i>
+              <b><span lang="en">Colour</span><span lang="fr">Couleur</span></b>
+              <p><span lang="en">Yellow-green <code>#bdcc57</code></span><span lang="fr">Jaune-vert <code>#bdcc57</code></span></p>
+            </li>
+            <li>
+              <img class="alive" src="pictures/jellyfish.webp" alt="" width="96" height="96" loading="lazy">
+              <b><span lang="en">Good to know</span><span lang="fr">Particularité</span></b>
+              <p><span lang="en">Hunters leave them alone: only giants eat them.</span><span lang="fr">Les chasseurs les laissent tranquilles&nbsp;: seuls les géants les mangent.</span></p>
+            </li>
+          </ul>
+          <div class="diet">
+            <div>
+              <h4><span lang="en">Eat</span><span lang="fr">Mangent</span></h4>
+              <ul>
+                <li><a href="#plankton"><img src="pictures/plankton.svg" alt="" width="96" height="96" loading="lazy"><span lang="en">Plankton</span><span lang="fr">Plancton</span></a></li>
+              </ul>
+            </div>
+            <div>
+              <h4><span lang="en">Eaten by</span><span lang="fr">Mangées par</span></h4>
+              <ul>
+                <li><a href="#giants"><img src="pictures/giants.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Giants</span><span lang="fr">Géants</span></a></li>
+              </ul>
+            </div>
+          </div>
+        </article>
+        <article class="card" id="mimics" data-kind="9" style="--skin:#52adf0" tabindex="-1">
+          <h3><span lang="en">Mimics</span><span lang="fr">Mimétiques</span></h3>
+          <p class="lead"><span lang="en">They blend into the scenery and give off less scent. It costs them energy, and a hunter can still bite them.</span><span lang="fr">Ils se fondent dans le décor et atténuent leur odeur. Cet effort leur coûte de l’énergie, et un chasseur peut encore les mordre.</span></p>
+          <ul class="traits">
+            <li>
+              <img class="outline" src="pictures/mimics.webp" alt="" width="96" height="96" loading="lazy">
+              <b><span lang="en">Shape</span><span lang="fr">Forme</span></b>
+              <p><span lang="en">A soft cloak that ripples</span><span lang="fr">Une cape souple, qui ondule</span></p>
+            </li>
+            <li>
+              <img class="loupe" src="pictures/skin-mimics.webp" alt="" width="96" height="96" loading="lazy">
+              <b><span lang="en">Texture</span><span lang="fr">Texture</span></b>
+              <p><span lang="en">Opal: shifting patches, iridescent edge</span><span lang="fr">De l’opale&nbsp;: taches mouvantes, bord irisé</span></p>
+            </li>
+            <li>
+              <i class="tints" style="--flesh:#1c2e6e;--vein:#9ef7fc"></i>
+              <b><span lang="en">Colour</span><span lang="fr">Couleur</span></b>
+              <p><span lang="en">Sky blue <code>#52adf0</code></span><span lang="fr">Bleu ciel <code>#52adf0</code></span></p>
+            </li>
+            <li>
+              <img class="alive" src="pictures/mimics.webp" alt="" width="96" height="96" loading="lazy">
+              <b><span lang="en">Good to know</span><span lang="fr">Particularité</span></b>
+              <p><span lang="en">Near a hunter, they hide for two seconds, then stay in the open for four.</span><span lang="fr">Près d’un chasseur, ils se cachent deux secondes, puis restent à découvert pendant quatre.</span></p>
+            </li>
+          </ul>
+          <div class="diet">
+            <div>
+              <h4><span lang="en">Eat</span><span lang="fr">Mangent</span></h4>
+              <ul>
+                <li><a href="#remains"><img src="pictures/remains.svg" alt="" width="96" height="96" loading="lazy"><span lang="en">Remains</span><span lang="fr">Restes</span></a></li>
+              </ul>
+            </div>
+            <div>
+              <h4><span lang="en">Eaten by</span><span lang="fr">Mangés par</span></h4>
+              <ul>
+                <li><a href="#hunters"><img src="pictures/hunters.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Hunters</span><span lang="fr">Chasseurs</span></a></li>
+              </ul>
+            </div>
+          </div>
+        </article>
+        <article class="card" id="fireflies" data-kind="10" style="--skin:#ffc929" tabindex="-1">
+          <h3><span lang="en">Fireflies</span><span lang="fr">Lucioles</span></h3>
+          <p class="lead"><span lang="en">Fireflies all flash at the same pace, each at its own moment. When they come close to one another, their flashes slowly fall into step.</span><span lang="fr">Les lucioles clignotent toutes au même rythme, mais chacune à son moment. Quand elles se rapprochent, leurs éclats se synchronisent peu à peu.</span></p>
+          <ul class="traits">
+            <li>
+              <img class="outline" src="pictures/fireflies.webp" alt="" width="96" height="96" loading="lazy">
+              <b><span lang="en">Shape</span><span lang="fr">Forme</span></b>
+              <p><span lang="en">A small drop around a glowing core</span><span lang="fr">Une petite goutte autour d’un cœur lumineux</span></p>
+            </li>
+            <li>
+              <img class="loupe" src="pictures/skin-fireflies.webp" alt="" width="96" height="96" loading="lazy">
+              <b><span lang="en">Texture</span><span lang="fr">Texture</span></b>
+              <p><span lang="en">An amber shell that lets the light out</span><span lang="fr">Une coque d’ambre, qui laisse sortir la lumière</span></p>
+            </li>
+            <li>
+              <i class="tints" style="--flesh:#b34508;--vein:#fffca3"></i>
+              <b><span lang="en">Colour</span><span lang="fr">Couleur</span></b>
+              <p><span lang="en">Gold <code>#ffc929</code></span><span lang="fr">Or <code>#ffc929</code></span></p>
+            </li>
+            <li>
+              <img class="alive" src="pictures/fireflies.webp" alt="" width="96" height="96" loading="lazy">
+              <b><span lang="en">Good to know</span><span lang="fr">Particularité</span></b>
+              <p><span lang="en">They need to see one another to fall into step: a wall between them is enough to prevent it.</span><span lang="fr">Elles doivent se voir pour s’accorder&nbsp;: un mur entre elles suffit à les en empêcher.</span></p>
+            </li>
+          </ul>
+          <div class="diet">
+            <div>
+              <h4><span lang="en">Eat</span><span lang="fr">Mangent</span></h4>
+              <ul>
+                <li><a href="#plankton"><img src="pictures/plankton.svg" alt="" width="96" height="96" loading="lazy"><span lang="en">Plankton</span><span lang="fr">Plancton</span></a></li>
+              </ul>
+            </div>
+            <div>
+              <h4><span lang="en">Eaten by</span><span lang="fr">Mangées par</span></h4>
+              <ul>
+                <li><a href="#anemones"><img src="pictures/anemones.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Anemones</span><span lang="fr">Anémones</span></a></li>
+              </ul>
+            </div>
+          </div>
+        </article>
+        <article class="card" id="corals" data-kind="11" style="--skin:#fc7052" tabindex="-1">
+          <h3><span lang="en">Corals</span><span lang="fr">Coraux</span></h3>
+          <p class="lead"><span lang="en">They drift until they meet a rock or a wall, and settle there. Erase the wall, and you may see them drift off again.</span><span lang="fr">Ils dérivent jusqu’à un rocher ou un mur et s’y fixent. Si tu effaces le mur, tu peux les voir repartir à la dérive.</span></p>
+          <ul class="traits">
+            <li>
+              <img class="outline" src="pictures/corals.webp" alt="" width="96" height="96" loading="lazy">
+              <b><span lang="en">Shape</span><span lang="fr">Forme</span></b>
+              <p><span lang="en">A colony with an uneven edge</span><span lang="fr">Une colonie au bord irrégulier</span></p>
+            </li>
+            <li>
+              <img class="loupe" src="pictures/skin-corals.webp" alt="" width="96" height="96" loading="lazy">
+              <b><span lang="en">Texture</span><span lang="fr">Texture</span></b>
+              <p><span lang="en">Small cream rings, packed tight on red</span><span lang="fr">De petits anneaux crème, serrés sur un fond rouge</span></p>
+            </li>
+            <li>
+              <i class="tints" style="--flesh:#961f26;--vein:#ffd48f"></i>
+              <b><span lang="en">Colour</span><span lang="fr">Couleur</span></b>
+              <p><span lang="en">Coral <code>#fc7052</code></span><span lang="fr">Corail <code>#fc7052</code></span></p>
+            </li>
+            <li class="alive-only">
+              <img class="alive" src="pictures/corals.webp" alt="" width="96" height="96" loading="lazy">
+              <b><span lang="en">Good to know</span><span lang="fr">Particularité</span></b>
+              <p><span lang="en">At the top of this page, they cling to the letters of the title.</span><span lang="fr">En haut de cette page, ils s’accrochent aux lettres du titre.</span></p>
+            </li>
+          </ul>
+          <div class="diet">
+            <div>
+              <h4><span lang="en">Eat</span><span lang="fr">Mangent</span></h4>
+              <ul>
+                <li><a href="#plankton"><img src="pictures/plankton.svg" alt="" width="96" height="96" loading="lazy"><span lang="en">Plankton</span><span lang="fr">Plancton</span></a></li>
+              </ul>
+            </div>
+            <div>
+              <h4><span lang="en">Eaten by</span><span lang="fr">Mangés par</span></h4>
+              <ul>
+                <li><a href="#grazers"><img src="pictures/grazers.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Grazers</span><span lang="fr">Brouteurs</span></a></li>
+              </ul>
+            </div>
+          </div>
+        </article>
+        <article class="card" id="parasites" data-kind="12" style="--skin:#d14fb0" tabindex="-1">
+          <h3><span lang="en">Parasites</span><span lang="fr">Parasites</span></h3>
+          <p class="lead"><span lang="en">They cling to a large swimmer, slow it down by 20%, then let go. A host carries only one at a time.</span><span lang="fr">Ils s’accrochent à un grand nageur, le ralentissent de 20 %, puis lâchent prise. Chaque hôte n’en porte qu’un à la fois.</span></p>
+          <ul class="traits">
+            <li>
+              <img class="outline" src="pictures/parasites.webp" alt="" width="96" height="96" loading="lazy">
+              <b><span lang="en">Shape</span><span lang="fr">Forme</span></b>
+              <p><span lang="en">A small leaf in slices, pointed at one end</span><span lang="fr">Une petite feuille en tranches, pointue d’un côté</span></p>
+            </li>
+            <li>
+              <img class="loupe" src="pictures/skin-parasites.webp" alt="" width="96" height="96" loading="lazy">
+              <b><span lang="en">Texture</span><span lang="fr">Texture</span></b>
+              <p><span lang="en">A dark spine between translucent flanks</span><span lang="fr">Une arête sombre entre des flancs translucides</span></p>
+            </li>
+            <li>
+              <i class="tints" style="--flesh:#3b0a52;--vein:#f096f7"></i>
+              <b><span lang="en">Colour</span><span lang="fr">Couleur</span></b>
+              <p><span lang="en">Magenta <code>#d14fb0</code></span><span lang="fr">Magenta <code>#d14fb0</code></span></p>
+            </li>
+            <li>
+              <img class="alive" src="pictures/parasites.webp" alt="" width="96" height="96" loading="lazy">
+              <b><span lang="en">Good to know</span><span lang="fr">Particularité</span></b>
+              <p><span lang="en">They ride grazers, hunters, giants and jellyfish.</span><span lang="fr">Ils montent sur les brouteurs, les chasseurs, les géants et les méduses.</span></p>
+            </li>
+          </ul>
+          <div class="diet">
+            <div>
+              <h4><span lang="en">Eat</span><span lang="fr">Mangent</span></h4>
+              <ul>
+                <li><a href="#remains"><img src="pictures/remains.svg" alt="" width="96" height="96" loading="lazy"><span lang="en">Remains</span><span lang="fr">Restes</span></a></li>
+              </ul>
+            </div>
+            <div>
+              <h4><span lang="en">Eaten by</span><span lang="fr">Mangés par</span></h4>
+              <ul>
+                <li><a href="#cleaners"><img src="pictures/cleaners.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Cleaners</span><span lang="fr">Nettoyeurs</span></a></li>
+              </ul>
+            </div>
+          </div>
+        </article>
+        <article class="card" id="remains" data-kind="13" style="--skin:#616978" tabindex="-1">
+          <h3><span lang="en">Remains</span><span lang="fr">Restes</span></h3>
+          <p class="lead"><span lang="en">What a creature sheds as it lives, and what is left when it falls apart.</span><span lang="fr">Ce qu’une créature perd en vivant, et ce qu’il reste d’elle quand elle se défait.</span></p>
+          <p><span lang="en">Whatever nobody eats turns back into plankton, and it all starts again.</span><span lang="fr">Ce que personne ne mange redevient du plancton, et tout recommence.</span></p>
+          <div class="diet">
+            <div>
+              <h4><span lang="en">Turn into</span><span lang="fr">Deviennent</span></h4>
+              <ul>
+                <li><a href="#plankton"><img src="pictures/plankton.svg" alt="" width="96" height="96" loading="lazy"><span lang="en">Plankton</span><span lang="fr">Plancton</span></a></li>
+              </ul>
+            </div>
+            <div>
+              <h4><span lang="en">Eaten by</span><span lang="fr">Mangés par</span></h4>
+              <ul>
+                <li><a href="#cleaners"><img src="pictures/cleaners.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Cleaners</span><span lang="fr">Nettoyeurs</span></a></li>
+                <li><a href="#mimics"><img src="pictures/mimics.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Mimics</span><span lang="fr">Mimétiques</span></a></li>
+                <li><a href="#parasites"><img src="pictures/parasites.webp" alt="" width="96" height="96" loading="lazy"><span lang="en">Parasites</span><span lang="fr">Parasites</span></a></li>
+              </ul>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="install" id="install" aria-labelledby="install-is">
+      <h2 id="install-is" class="unseen"><span lang="en">Install</span><span lang="fr">Installer</span></h2>
+      <article id="macos" tabindex="-1">
+        <h3>macOS</h3>
+        <img lang="en" class="desk" src="pictures/desktop-macos-en.webp" alt="Creatures under water, and the panel of the app: speed, species, population, size and colours." width="1600" height="1000" loading="lazy">
+        <img lang="fr" class="desk" src="pictures/desktop-macos-fr.webp" alt="Des créatures sous l’eau, et le panneau de l’app : vitesse, espèces, population, taille et couleurs." width="1600" height="1000" loading="lazy">
+        <p><span lang="en">For macOS 15 or later, on a Mac with an Apple chip.</span><span lang="fr">Pour macOS 15 ou plus récent, sur un Mac à puce Apple.</span></p>
+        <p><a class="solid" href="https://github.com/Jumacbook/vivarium-macos/releases/latest/download/Vivarium.zip"><span lang="en">Download Vivarium</span><span lang="fr">Télécharger Vivarium</span></a></p>
+        <ol>
+          <li><span lang="en">Open the file you downloaded, and move Vivarium to your Applications folder.</span><span lang="fr">Ouvre le fichier téléchargé et glisse Vivarium dans ton dossier Applications.</span></li>
+          <li><span lang="en">Open it. macOS stops it, because I don’t pay Apple to check my apps. Click Done.</span><span lang="fr">Ouvre-le. macOS le bloque, parce que je ne paie pas Apple pour vérifier mes apps. Clique sur Terminé.</span></li>
+          <li><span lang="en">In System Settings, under Privacy &amp; Security, scroll down and click Open Anyway. macOS asks once more: click Open Anyway again, and enter your password. It then leaves Vivarium alone until the next version.</span><span lang="fr">Dans Réglages Système, à la rubrique Confidentialité et sécurité, descends jusqu’en bas et clique sur Ouvrir quand même. macOS demande encore une fois&nbsp;: clique à nouveau sur Ouvrir quand même et tape ton mot de passe. Il laisse ensuite Vivarium tranquille jusqu’à la prochaine version.</span></li>
+        </ol>
+        <p><span lang="en">The flask in the menu bar opens the settings.</span><span lang="fr">La fiole dans la barre des menus ouvre les réglages.</span> <span lang="en">On battery, Vivarium starts paused, and a pause sign takes the place of the flask: right-click on it to wake the creatures.</span><span lang="fr">Sur batterie, Vivarium démarre en pause, et un symbole pause prend la place de la fiole&nbsp;: un clic droit dessus réveille les créatures.</span></p>
+        <p><a href="https://github.com/Jumacbook/vivarium-macos"><span lang="en">Source code and details</span><span lang="fr">Code source et détails</span></a></p>
+      </article>
+      <article id="omarchy" tabindex="-1">
+        <h3>Omarchy</h3>
+        <img lang="en" class="desk" src="pictures/desktop-omarchy-en.webp" alt="Creatures at night, and the panel in the bar of Omarchy: speed, species, population, size and colours." width="1600" height="1000" loading="lazy">
+        <img lang="fr" class="desk" src="pictures/desktop-omarchy-fr.webp" alt="Des créatures dans la nuit, et le panneau dans la barre d’Omarchy : vitesse, espèces, population, taille et couleurs." width="1600" height="1000" loading="lazy">
+        <p><span lang="en">For <a href="https://omarchy.org">Omarchy</a> 4.6 or later, a Linux system, on a PC or an ARM computer. The Raspberry Pi 4 is too small for it.</span><span lang="fr">Pour <a href="https://omarchy.org">Omarchy</a> 4.6 ou plus récent, un système Linux, sur un PC ou un ordinateur ARM. Le Raspberry Pi 4 est trop petit pour lui.</span></p>
+        <p><span lang="en">The packages are signed. The first time, tell pacman to trust their key:</span><span lang="fr">Les paquets sont signés. La première fois, dis à pacman de faire confiance à leur clé&nbsp;:</span></p>
+          <div class="command"><button type="button" class="copy"><span lang="en">Copy</span><span lang="fr">Copier</span></button><span class="unseen" role="status"></span><pre><code>curl -fsSLO https://raw.githubusercontent.com/Jumacbook/vivarium-omarchy/main/packaging/jumacbook.asc
+sudo pacman-key --add jumacbook.asc
+sudo pacman-key --lsign-key FF9A9ABE31532C296C2BC1135EE6DDED48885B95</code></pre></div>
+        <p><span lang="en">Then install the package and start it:</span><span lang="fr">Puis installe le paquet et lance-le&nbsp;:</span></p>
+          <div class="command"><button type="button" class="copy"><span lang="en">Copy</span><span lang="fr">Copier</span></button><span class="unseen" role="status"></span><pre><code>sudo pacman -U "https://github.com/Jumacbook/vivarium-omarchy/releases/download/v1.0.1/vivarium-1.0.1-1-$(uname -m).pkg.tar.zst"
+vivarium</code></pre></div>
+        <p><span lang="en">The flask in the bar opens the settings.</span><span lang="fr">La fiole dans la barre ouvre les réglages.</span> <span lang="en">On battery, Vivarium starts paused, and a pause sign takes the place of the flask: right-click on it to wake the creatures.</span><span lang="fr">Sur batterie, Vivarium démarre en pause, et un symbole pause prend la place de la fiole&nbsp;: un clic droit dessus réveille les créatures.</span></p>
+        <p><a href="https://github.com/Jumacbook/vivarium-omarchy"><span lang="en">Source code and details</span><span lang="fr">Code source et détails</span></a></p>
+      </article>
+    </section>
+  </main>
+  <footer>
+    <p><span lang="en">Vivarium is written in <a href="https://github.com/anomalyco/blood">Blood</a>, a programming language. It is free to use, change and share, under the <a href="https://github.com/Jumacbook/vivarium/blob/main/LICENSE">MIT licence</a>.</span><span lang="fr">Vivarium est écrit en <a href="https://github.com/anomalyco/blood">Blood</a>, un langage de programmation. Tu peux l’utiliser, le modifier et le partager librement, sous <a href="https://github.com/Jumacbook/vivarium/blob/main/LICENSE">licence MIT</a>.</span></p>
+    <p><span lang="en">A problem, an idea? Tell me on GitHub, for</span><span lang="fr">Un problème, une idée&nbsp;? Dis-le-moi sur GitHub, pour</span> <a href="https://github.com/Jumacbook/vivarium-macos/issues">macOS</a>, <a href="https://github.com/Jumacbook/vivarium-omarchy/issues">Omarchy</a> <span lang="en">or</span><span lang="fr">ou</span> <a href="https://github.com/Jumacbook/vivarium/issues"><span lang="en">this page</span><span lang="fr">cette page</span></a>.</p>
+  </footer>
+</body>
+</html>

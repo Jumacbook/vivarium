@@ -1,0 +1,9 @@
+/// The simulation of the wallpaper, compiled to WebAssembly for the page. See ../build.sh.
+Package {
+    name: "vivarium"
+    version: "1.0.1"
+    ffi: Ffi {
+        symbols: ["viv_*", "web_*"]
+        common: Link { ld_flags: ["--allow-undefined"] }
+    }
+}
