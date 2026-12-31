@@ -10,6 +10,7 @@ export async function openBestiary() {
   const section = document.querySelector('.bestiary'), canvas = document.querySelector('#show'), cards = [...document.querySelectorAll('.card')]
   const shelf = document.querySelector('.shelf ul')
   const tank = await Tank.fill(canvas, { star: 0, grains: GRAINS, settings: { mood: .5, tool: PUSH } })
+  await tank.ready
   let reading = 0, waiting = 0, bare = false
   let dressed = 0                // frames before the skin goes
 
@@ -77,7 +78,10 @@ export async function openBestiary() {
   // The card that covers the reading line: the middle of a wide screen, the lower part of a small one.
   const line = innerWidth > 768 ? '-50% 0% -50% 0%' : '-72% 0% -28% 0%'
   const reader = new IntersectionObserver(entries => {
-    for (const entry of entries) if (entry.isIntersecting) read(entry.target)
+    for (const { target, isIntersecting } of entries) {
+      target.classList.toggle('reading', isIntersecting)
+      if (isIntersecting) read(target)
+    }
   }, { rootMargin: line })
   cards.forEach(card => reader.observe(card))
 

@@ -35,6 +35,9 @@ It needs Blood 0.0.25, and clang and wasm-ld from LLVM. Then look at what the pa
 - Every text exists in both languages, side by side, and the French one says "tu". Short sentences, everyday words, nothing that the
   wallpaper doesn't do.
 - Black is for the tanks, white for what is printed. Every other colour belongs to a species, and is only used for it.
+- The panel has the icons of the apps, in the colour of the text. They are drawn again for this page, on a square of 24 with one round
+  pen: Apple's own symbols may not be used on a website.
+- Creatures move at the speed of the desktop from the first picture. What has to happen before they look right is played before they show.
 - No framework, no dependency, no tracker, nothing loaded from another site.
 - The page costs nothing when no tank is in sight, when it is paused, or in a hidden tab. For those who asked their system for less motion,
   it opens paused.

@@ -28,7 +28,7 @@ fn stand(move w: World, f: Frame, star: u64) -> u64 {
     })
 }
 
-/// The wallpaper, as it is when the window opens but for the head start: the page shows that part, faster.
+/// The wallpaper, as it is when the window opens but for the head start: the page plays that part a little at a time.
 @export("web_open")
 pub fn web_open(input: [f32], seed: u32) -> u64 {
     let f = read(input)

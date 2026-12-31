@@ -61,34 +61,34 @@
           <button type="button" class="hold"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="when-live" d="M8.5 5v14M15.5 5v14"/><path class="when-held" d="M8 5.2v13.6L18.6 12z"/></svg><span class="when-live"><span lang="en">Pause</span><span lang="fr">Pause</span></span><span class="when-held"><span lang="en">Resume</span><span lang="fr">Reprendre</span></span></button>
           <button type="button" class="shut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="unseen"><span lang="en">Close</span><span lang="fr">Fermer</span></span></button>
         </div>
-        <label class="dial"><span><span lang="en">Speed</span><span lang="fr">Vitesse</span></span><input type="range" name="speed" min="-2" max="2" step="0.25" value="0"><output aria-hidden="true"></output></label>
+        <label class="dial"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.3 17.6a9 9 0 1 1 15.4 0M12 13.2l3.6-4.4"/></svg><span lang="en">Speed</span><span lang="fr">Vitesse</span></span><input type="range" name="speed" min="-2" max="2" step="0.25" value="0"><output aria-hidden="true"></output></label>
         <div class="tabs" role="tablist" aria-labelledby="panel-is">
-          <button type="button" role="tab" id="tab-world" aria-controls="page-world" aria-selected="true"><span lang="en">World</span><span lang="fr">Monde</span></button>
-          <button type="button" role="tab" id="tab-creatures" aria-controls="page-creatures" aria-selected="false" tabindex="-1"><span lang="en">Creatures</span><span lang="fr">Créatures</span></button>
-          <button type="button" role="tab" id="tab-mouse" aria-controls="page-mouse" aria-selected="false" tabindex="-1"><span lang="en">Mouse</span><span lang="fr">Souris</span></button>
+          <button type="button" role="tab" id="tab-world" aria-controls="page-world" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M3.5 12h17M12 3c-4.7 5-4.7 13 0 18M12 3c4.7 5 4.7 13 0 18"/></svg><span lang="en">World</span><span lang="fr">Monde</span></button>
+          <button type="button" role="tab" id="tab-creatures" aria-controls="page-creatures" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.4 9.2a3.4 3.4 0 1 0 6.8 0 3.4 3.4 0 1 0-6.8 0M8.8 2.5h.01M13.5 4.5h.01M15.5 9.2h.01M8.8 15.9h.01M4.1 13.9h.01M2.1 9.2h.01M4.1 4.5h.01M15.7 17.8a1.9 1.9 0 1 0 3.8 0 1.9 1.9 0 1 0-3.8 0M17.6 12.9h.01M21.1 14.3h.01M22.5 17.8h.01M21.1 21.3h.01M14.1 21.3h.01M12.7 17.8h.01"/></svg><span lang="en">Creatures</span><span lang="fr">Créatures</span></button>
+          <button type="button" role="tab" id="tab-mouse" aria-controls="page-mouse" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a5.6 5.6 0 0 1 5.6 5.6v6.8a5.6 5.6 0 0 1-11.2 0V8.6A5.6 5.6 0 0 1 12 3M12 7.2v2.6"/></svg><span lang="en">Mouse</span><span lang="fr">Souris</span></button>
         </div>
         <div role="tabpanel" id="page-world" aria-labelledby="tab-world">
           <fieldset class="tiles">
-            <legend><span lang="en">Scenery</span><span lang="fr">Décor</span></legend>
+            <legend><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 4.5h13.6A2.2 2.2 0 0 1 21 6.7v10.6a2.2 2.2 0 0 1-2.2 2.2H5.2A2.2 2.2 0 0 1 3 17.3V6.7a2.2 2.2 0 0 1 2.2-2.2M3.5 16.8l4.9-5 4.3 4.4 2.6-2.5 5.2 4.6M15.8 8.9h.01"/></svg><span lang="en">Scenery</span><span lang="fr">Décor</span></legend>
             <label><input type="radio" name="scene" value="0" checked><img src="pictures/preview-0-0.webp" alt="" width="104" height="65"><span lang="en">Night</span><span lang="fr">Nuit</span></label>
             <label><input type="radio" name="scene" value="1"><img src="pictures/preview-1-0.webp" alt="" width="104" height="65"><span lang="en">Space</span><span lang="fr">Espace</span></label>
             <label><input type="radio" name="scene" value="2"><img src="pictures/preview-2-0.webp" alt="" width="104" height="65"><span lang="en">Underwater</span><span lang="fr">Sous l’eau</span></label>
           </fieldset>
           <fieldset class="tiles">
-            <legend><span lang="en">Terrain</span><span lang="fr">Terrain</span></legend>
+            <legend><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 18.8l6.7-11 6.7 11zM14.2 13l2.5-3.8 4.8 9.6h-5.6"/></svg><span lang="en">Terrain</span><span lang="fr">Terrain</span></legend>
             <label><input type="radio" name="ground" value="0" checked><img src="pictures/preview-0-0.webp" alt="" width="104" height="65"><span lang="en">Open</span><span lang="fr">Libre</span></label>
             <label><input type="radio" name="ground" value="1"><img src="pictures/preview-0-1.webp" alt="" width="104" height="65"><span lang="en">Maze</span><span lang="fr">Labyrinthe</span></label>
             <label><input type="radio" name="ground" value="2"><img src="pictures/preview-0-2.webp" alt="" width="104" height="65"><span lang="en">Rocks</span><span lang="fr">Rochers</span></label>
           </fieldset>
-        <label class="dial"><span><span lang="en">Dimming</span><span lang="fr">Assombrissement</span></span><input type="range" name="dim" min="0" max="1" step="0.05" value="0"><output aria-hidden="true"></output></label>
+        <label class="dial"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.3 14.6A8.6 8.6 0 1 1 9.9 3.8a7 7 0 0 0 10.4 10.8z"/></svg><span lang="en">Dimming</span><span lang="fr">Assombrissement</span></span><input type="range" name="dim" min="0" max="1" step="0.05" value="0"><output aria-hidden="true"></output></label>
           <div class="pair">
-            <button type="button" name="renew"><span lang="en">New world</span><span lang="fr">Nouveau monde</span></button>
-            <button type="button" name="relief" disabled><span lang="en">New terrain</span><span lang="fr">Nouveau terrain</span></button>
+            <button type="button" name="renew"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 6.4c.9 4.6 2.6 6.3 7.2 7.2-4.6.9-6.3 2.6-7.2 7.2-.9-4.6-2.6-6.3-7.2-7.2 4.6-.9 6.3-2.6 7.2-7.2zM18.7 3.2v4.6M16.4 5.5H21"/></svg><span lang="en">New world</span><span lang="fr">Nouveau monde</span></button>
+            <button type="button" name="relief" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8.2 8.2 0 0 1 14.8-3.4M19.3 3.4v4.4h-4.4M20 13a8.2 8.2 0 0 1-14.8 3.4M4.7 20.6v-4.4h4.4"/></svg><span lang="en">New terrain</span><span lang="fr">Nouveau terrain</span></button>
           </div>
         </div>
         <div role="tabpanel" id="page-creatures" aria-labelledby="tab-creatures" hidden>
           <fieldset class="tiles species">
-            <legend><span lang="en">Species</span><span lang="fr">Espèces</span></legend>
+            <legend><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 17.8C2.8 10.2 9 4.6 20.5 4c.6 10.7-5.4 17.4-14.3 13.8zM3.5 20.5C7 16 10.5 13 14.5 10.6"/></svg><span lang="en">Species</span><span lang="fr">Espèces</span></legend>
             <label><input type="checkbox" name="species" value="0" checked><img src="pictures/flowers.webp" alt="" width="96" height="96"><span lang="en">Flowers</span><span lang="fr">Fleurs</span></label>
             <label><input type="checkbox" name="species" value="1" checked><img src="pictures/grazers.webp" alt="" width="96" height="96"><span lang="en">Grazers</span><span lang="fr">Brouteurs</span></label>
             <label><input type="checkbox" name="species" value="2" checked><img src="pictures/hunters.webp" alt="" width="96" height="96"><span lang="en">Hunters</span><span lang="fr">Chasseurs</span></label>
@@ -102,21 +102,21 @@
             <label><input type="checkbox" name="species" value="10" checked><img src="pictures/corals.webp" alt="" width="96" height="96"><span lang="en">Corals</span><span lang="fr">Coraux</span></label>
             <label><input type="checkbox" name="species" value="11" checked><img src="pictures/parasites.webp" alt="" width="96" height="96"><span lang="en">Parasites</span><span lang="fr">Parasites</span></label>
           </fieldset>
-        <label class="dial"><span><span lang="en">Population</span><span lang="fr">Population</span></span><input type="range" name="crowd" min="0.05" max="0.3" step="0.002" value="0.128"><output aria-hidden="true"></output></label>
-        <label class="dial"><span><span lang="en">Size</span><span lang="fr">Taille</span></span><input type="range" name="tall" min="-0.8" max="0.8" step="0.021" value="-0.737"><output aria-hidden="true"></output></label>
-        <label class="dial"><span><span lang="en">Colours</span><span lang="fr">Couleurs</span></span><input type="range" name="mood" min="0" max="1" step="0.05" value="0.55"><output aria-hidden="true"></output></label>
+        <label class="dial"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 8.2a2.8 2.8 0 1 0 5.6 0 2.8 2.8 0 1 0-5.6 0M6.6 18.6c0-3.1 2.3-5.1 5.4-5.1s5.4 2 5.4 5.1M5.4 6.4a2.3 2.3 0 0 0 0 4.4M2 17c0-1.9.9-3.2 2.4-3.8M18.6 6.4a2.3 2.3 0 0 1 0 4.4M22 17c0-1.9-.9-3.2-2.4-3.8"/></svg><span lang="en">Population</span><span lang="fr">Population</span></span><input type="range" name="crowd" min="0.05" max="0.3" step="0.002" value="0.128"><output aria-hidden="true"></output></label>
+        <label class="dial"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 10V4.5H10M4.5 4.5l6 6M19.5 14v5.5H14M19.5 19.5l-6-6"/></svg><span lang="en">Size</span><span lang="fr">Taille</span></span><input type="range" name="tall" min="-0.8" max="0.8" step="0.021" value="-0.737"><output aria-hidden="true"></output></label>
+        <label class="dial"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6c-5 0-9 3.7-9 8.4s4 8.5 9 8.5c1.5 0 2.1-1 1.8-2.2-.4-1.7.6-2.8 2.2-2.8h1.6c2.1 0 3.4-1.4 3.4-3.5 0-4.7-4-8.4-9-8.4zM7.6 12.3h.01M10 8.2h.01M14.8 8.2h.01"/></svg><span lang="en">Colours</span><span lang="fr">Couleurs</span></span><input type="range" name="mood" min="0" max="1" step="0.05" value="0.55"><output aria-hidden="true"></output></label>
         </div>
         <div role="tabpanel" id="page-mouse" aria-labelledby="tab-mouse" hidden>
           <fieldset class="tools">
-            <legend><span lang="en">When the mouse goes by</span><span lang="fr">Quand la souris passe</span></legend>
-            <label><input type="radio" name="tool" value="0" checked><b><span lang="en">Scatter</span><span lang="fr">Écarter</span></b><small><span lang="en">Scatters the creatures and may tear them apart.</span><span lang="fr">Écarte les créatures et peut les déchirer.</span></small></label>
-            <label><input type="radio" name="tool" value="5"><b><span lang="en">Push</span><span lang="fr">Pousser</span></b><small><span lang="en">Moves the creatures without tearing them.</span><span lang="fr">Déplace les créatures sans les déchirer.</span></small></label>
-            <label><input type="radio" name="tool" value="1"><b><span lang="en">Attract</span><span lang="fr">Attirer</span></b><small><span lang="en">Gathers the creatures around the pointer.</span><span lang="fr">Rassemble les créatures autour du curseur.</span></small></label>
-            <label><input type="radio" name="tool" value="2"><b><span lang="en">Feed</span><span lang="fr">Nourrir</span></b><small><span lang="en">Sows plankton along the way.</span><span lang="fr">Sème du plancton sur le passage de la souris.</span></small></label>
-            <label><input type="radio" name="tool" value="3"><b><span lang="en">Draw walls</span><span lang="fr">Dessiner des murs</span></b><small><span lang="en">Click to draw, right-click to erase.</span><span lang="fr">Clic pour tracer, clic droit pour gommer.</span></small></label>
-            <label><input type="radio" name="tool" value="4"><b><span lang="en">No effect</span><span lang="fr">Aucun effet</span></b><small><span lang="en">Lets the creatures live their lives.</span><span lang="fr">Laisse les créatures évoluer librement.</span></small></label>
+            <legend><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 4l3.9 12.6 2.7-4.8 5.1-2zM2.5 7h3M2.5 11.5h4.4M2.5 16h5.8"/></svg><span lang="en">When the mouse goes by</span><span lang="fr">Quand la souris passe</span></legend>
+            <label><input type="radio" name="tool" value="0" checked><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 10V4.5H10M4.5 4.5l6 6M19.5 14v5.5H14M19.5 19.5l-6-6"/></svg><b><span lang="en">Scatter</span><span lang="fr">Écarter</span></b><small><span lang="en">Scatters the creatures and may tear them apart.</span><span lang="fr">Écarte les créatures et peut les déchirer.</span></small></label>
+            <label><input type="radio" name="tool" value="5"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.2 8.8v8.4M6.6 16.6c1 .9 2.2 1.4 3.6 1.4h3.2a1.6 1.6 0 0 0 1.3-2.5 1.6 1.6 0 0 0 .8-2.6 1.6 1.6 0 0 0 .4-2.1h3.5a1.7 1.7 0 0 0 0-3.4h-7.6c.5-.9.8-1.7.7-2.6-.1-1.3-1.9-1.6-2.5-.4C9.1 6 8.1 7.9 6.6 9"/></svg><b><span lang="en">Push</span><span lang="fr">Pousser</span></b><small><span lang="en">Moves the creatures without tearing them.</span><span lang="fr">Déplace les créatures sans les déchirer.</span></small></label>
+            <label><input type="radio" name="tool" value="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 5v5.5H5M10.5 10.5l-6-6M13.5 19v-5.5H19M13.5 13.5l6 6"/></svg><b><span lang="en">Attract</span><span lang="fr">Attirer</span></b><small><span lang="en">Gathers the creatures around the pointer.</span><span lang="fr">Rassemble les créatures autour du curseur.</span></small></label>
+            <label><input type="radio" name="tool" value="2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 17.8C2.8 10.2 9 4.6 20.5 4c.6 10.7-5.4 17.4-14.3 13.8zM3.5 20.5C7 16 10.5 13 14.5 10.6"/></svg><b><span lang="en">Feed</span><span lang="fr">Nourrir</span></b><small><span lang="en">Sows plankton along the way.</span><span lang="fr">Sème du plancton sur le passage de la souris.</span></small></label>
+            <label><input type="radio" name="tool" value="3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.1-4.6L16.2 4.3a2.5 2.5 0 0 1 3.5 3.5L8.6 18.9zM14 6.5l3.5 3.5"/></svg><b><span lang="en">Draw walls</span><span lang="fr">Dessiner des murs</span></b><small><span lang="en">Click to draw, right-click to erase.</span><span lang="fr">Clic pour tracer, clic droit pour gommer.</span></small></label>
+            <label><input type="radio" name="tool" value="4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 17 0 8.5 8.5 0 1 0-17 0M6 6l12 12"/></svg><b><span lang="en">No effect</span><span lang="fr">Aucun effet</span></b><small><span lang="en">Lets the creatures live their lives.</span><span lang="fr">Laisse les créatures évoluer librement.</span></small></label>
           </fieldset>
-          <button type="button" name="wipe"><span lang="en">Erase the walls</span><span lang="fr">Effacer les murs</span></button>
+          <button type="button" name="wipe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19.5l-4.9-4.9a2 2 0 0 1 0-2.9l7.6-7.6a2 2 0 0 1 2.9 0l5.3 5.3a2 2 0 0 1 0 2.9l-7.3 7.2zM8.2 7.6l8.2 8.2M12.6 19.5H20"/></svg><span lang="en">Erase the walls</span><span lang="fr">Effacer les murs</span></button>
         </div>
       </form>
     </section>

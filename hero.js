@@ -4,7 +4,8 @@ import { letter } from './lettering.js'
 import { onLanguage, number, percent } from './language.js'
 import { enter, isHeld, scaleFor, wake } from './stage.js'
 
-const HEAD_START = 900           // steps that the wallpaper plays before it shows: here they are part of the show
+const HEAD_START = 400           // steps that the wallpaper plays before it shows: everybody takes a shape, and a place around the title
+const PATIENCE = 1000            // milliseconds that they may take: a slow computer plays fewer of them
 const SCREEN = 1000              // height of a usual desktop, in points: creatures are as large here as they are there
 const CLEARING = 2.6             // around the title, for a maze or rocks to leave it readable; 1 is the thickness of a letter
 
@@ -12,17 +13,16 @@ export async function openHero() {
   const hero = document.querySelector('.hero'), canvas = document.querySelector('#tank'), panel = document.querySelector('.panel')
   const flask = hero.querySelector('.flask'), bar = hero.querySelector('.bar')
   const tank = await Tank.fill(canvas)
-  hero.querySelector('.filling').remove()
   const counts = [...document.querySelectorAll('.census li')]
   let size = .6                  // of the creatures, as in the panel
   let pen = []                   // the lines of the title that are still to be written
-  let played = 0, frames = 0
+  let frames = 0
 
   const roomy = () => innerWidth > 1100
   function title() {
     const { w, h } = tank, side = bar.querySelector('nav').offsetLeft
     // The panel opens on the right: the name keeps clear of it, so as not to move when it does.
-    const room = w - side * 2 - (roomy() ? 335 : 0)
+    const room = w - side * 2 - (roomy() ? 362 : 0)
     const rows = room > 560 ? ['VIVARIUM'] : ['VIVA', 'RIUM']
     const box = { left: side, top: 0, width: room, height: h * (rows.length > 1 ? .52 : .40) }
     const { height } = letter(rows, box, h)
@@ -40,31 +40,34 @@ export async function openHero() {
       const w = canvas.clientWidth, h = canvas.clientHeight
       if (!w || !h || !tank.resize(w, h, scaleFor(w, h))) return false
       tank.settings.tall = 80 / size * h / SCREEN
-      if (played >= HEAD_START) lay({ now: true })
+      pen = []
+      lay({ now: true })
       return true
     },
     turn() {
       tank.paused = isHeld()
-      if (played < HEAD_START) return this.birth()
+      if (pen.length) write()
       const busy = tank.step()
       if (busy) tank.paint()
       if (!busy || frames++ % 15 === 0) census()
       return busy
     },
-    // The world gathers while its name is being written.
-    birth() {
-      if (tank.paused) {
-        tank.draw(pen.splice(0).flat(), { now: true })
-        tank.step(99); played += 100
-      } else {
-        const start = performance.now(), before = played
-        tank.draw(pen.splice(0, Math.ceil(pen.length / Math.max((HEAD_START - played) / 25, 1))).flat())
-        do { tank.step(8); played += 9 } while (performance.now() - start < 9 && played < HEAD_START && played - before < 27)
-      }
-      if (played >= HEAD_START) { lay({ now: tank.paused }); census() }
-      if (!tank.paused || played >= HEAD_START) tank.paint()
-      return true
-    },
+  }
+  // The world finds its shape out of sight, around its name, while the graphics card gets ready.
+  async function settle() {
+    const start = performance.now()
+    let rest = start
+    for (let played = 0; played < HEAD_START && performance.now() - start < PATIENCE; played += 10) {
+      tank.step(9)
+      if (performance.now() - rest < 25) continue
+      await new Promise(done => setTimeout(done))      // the page stays free
+      rest = performance.now()
+    }
+  }
+  // Then the pen writes that name where everybody has left room for it. It goes fast, one line at each frame; they don't.
+  function write() {
+    tank.draw(pen.splice(0, tank.paused ? pen.length : 1).flat(), { now: tank.paused })
+    if (!pen.length) lay({ now: tank.paused })
   }
   function census() {
     counts.forEach((li, k) => {
@@ -183,7 +186,12 @@ export async function openHero() {
   tank.shade = .73
   actor.fit()
   tank.open()
-  pen = title().pen
+  await Promise.all([tank.ready, settle()])
+  hero.querySelector('.filling').remove()
+  if (!isHeld()) {
+    pen = title().pen
+    tank.draw([], { anew: true, now: true })
+  }
   enter(canvas, actor)
   return tank
 }

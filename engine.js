@@ -41,16 +41,18 @@ const dice = () => crypto.getRandomValues(new Uint32Array(1))[0]
 export class Tank {
   static async fill(canvas, options) {
     const [parts, files] = await Promise.all([loadEngine(), loadShaders()])
-    const paint = () => Painter.open(canvas, files, SKINS)
-    const tank = new Tank(canvas, parts, await paint(), options)
+    const tank = new Tank(canvas, parts, options)
+    const prepare = async () => { tank.painter = await Painter.open(canvas, files, SKINS); tank.stale = true }
+    // The graphics card may need a second: the world can already live in the meantime.
+    tank.ready = prepare()
     // A computer that wakes up, or a driver that restarts, takes the picture away: the world goes on, and gets a new painter.
     canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); tank.painter = null })
-    canvas.addEventListener('webglcontextrestored', async () => { tank.painter = await paint(); tank.stale = true })
+    canvas.addEventListener('webglcontextrestored', prepare)
     return tank
   }
 
-  constructor(canvas, { e, input, drops, walls, look, list }, painter, options = {}) {
-    Object.assign(this, { canvas, e, input, drops, walls, look, list, painter })
+  constructor(canvas, { e, input, drops, walls, look, list }, options = {}) {
+    Object.assign(this, { canvas, e, input, drops, walls, look, list, painter: null })
     this.settings = { ...USUAL, ...options.settings }
     this.star = options.star              // a tank of the bestiary, or the wallpaper without it
     this.grains = options.grains ?? 0
